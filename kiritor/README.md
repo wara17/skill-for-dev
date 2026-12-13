@@ -1,8 +1,15 @@
 # kiritor
 
-ชุดเครื่องมือสำหรับงาน dev ตอนนี้มี skill เดียวคือ `next-js-starto`
+ชุดเครื่องมือสำหรับงาน dev รวม skill หลายตัวไว้ใน plugin เดียว ติดตั้งครั้งเดียวได้ทุกตัว เรียกด้วย `/kiritor:<ชื่อ skill>`
 
-**อ่านวิธีใช้แบบทีละขั้นที่ [USAGE.md](USAGE.md)**
+| skill | ทำอะไร |
+|---|---|
+| `next-js-starto` | วางกฎกลางให้ AI ในโปรเจกต์ Next.js (ดูหัวข้อถัดไป) |
+| `skill-explainer` | อ่าน skill อื่นแล้วเขียนคู่มือ: วิธีเรียก, สิ่งที่จะถาม, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ และ template พรอมต์เสริม (ดู [`skill-explainer`](#kiritorskill-explainer)) |
+
+จะเพิ่ม skill ใหม่ ดู [เพิ่ม skill ใหม่ใน kiritor](#เพิ่ม-skill-ใหม่ใน-kiritor)
+
+**อ่านวิธีใช้ `next-js-starto` แบบทีละขั้นที่ [USAGE.md](USAGE.md)**
 
 ## `/kiritor:next-js-starto` ทำอะไร
 
@@ -98,3 +105,45 @@ cd kiritor/skills && rm -f ../next-js-starto.skill && zip -r -X ../next-js-start
 ## ผลทดสอบ
 
 วิธีใช้แบบทีละขั้นอยู่ที่ [USAGE.md](USAGE.md) ส่วนผลทดสอบล่าสุดอยู่ที่ [TESTING.md](TESTING.md)
+
+## `/kiritor:skill-explainer`
+
+อ่าน skill ตัวอื่นทั้ง SKILL.md, `references/`, `scripts/` และ templates แล้วเขียนคู่มือการใช้งาน เพื่อให้เรียก skill นั้นได้ถูกตั้งแต่รอบแรก และรู้ว่าต้องเขียนพรอมต์เสริมตรงไหน skill นี้อ่านอย่างเดียว ไม่รัน skill เป้าหมาย
+
+```
+/kiritor:skill-explainer next-js-starto
+```
+
+```
+/kiritor:skill-explainer .claude/skills/dev-workflow save
+```
+
+คู่มือที่ได้มี 11 หัวข้อ: สรุปว่าทำ/ไม่ทำอะไร, ใช้เมื่อไหร่, สิ่งที่ต้องเตรียมก่อนรัน, argument และค่า default, จุดที่ skill จะหยุดถาม, ขั้นตอน, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ (พร้อมพรอมต์เสริมทีละข้อ), template พรอมต์เสริม และไฟล์ที่ใช้เป็นแหล่งอ้างอิง ถ้าใส่ `save` จะบันทึกเป็น `GUIDE.md` ไว้ในโฟลเดอร์ของ skill เป้าหมาย
+
+`scripts/skill-inventory.mjs` ลิสต์ไฟล์ทั้งหมดของ skill พร้อมจำนวนบรรทัด และตรวจลิงก์: ไฟล์ที่ markdown อ้างถึงแต่ไม่มีอยู่จริง (broken) และไฟล์ที่ไม่มี markdown ไหนอ้างถึง (unlinked) มี test 11 ตัวที่ `tests/kiritor/skill-inventory.test.mjs` และ test ตัวหนึ่งในนั้นตรวจว่า skill ทุกตัวใน kiritor ไม่มีลิงก์เสีย
+
+ตัวอย่างผลลัพธ์จริงเมื่อรันกับ `next-js-starto`: [examples/skill-explainer/next-js-starto.GUIDE.md](examples/skill-explainer/next-js-starto.GUIDE.md)
+
+สร้างไฟล์ `.skill` ใหม่หลังแก้ skill:
+
+```bash
+cd kiritor/skills && rm -f ../skill-explainer.skill && zip -r -X ../skill-explainer.skill skill-explainer
+```
+
+## เพิ่ม skill ใหม่ใน kiritor
+
+1. สร้างโฟลเดอร์ `kiritor/skills/<ชื่อ>/` ที่มี `SKILL.md` (frontmatter ต้องมี `name` และ `description` ถ้ารับ argument ให้ใส่ `argument-hint` ด้วย) ส่วน `references/`, `scripts/` และ `assets/` ใส่ตามที่ต้องใช้
+2. ไฟล์ทุกไฟล์ในโฟลเดอร์ต้องมี markdown อ้างถึง test `tests/kiritor/skill-inventory.test.mjs` จะตรวจ skill ทุกตัวใน `kiritor/skills/` เอง และจะ fail ถ้าเจอลิงก์เสีย (broken) หรือไฟล์ที่ไม่มีใครอ้างถึง (unlinked)
+3. ถ้ามี script ให้เขียน test ไว้ที่ `tests/kiritor/<script>.test.mjs` แล้วรักษา coverage ไว้ที่ 95% ขึ้นไป
+4. เพิ่มแถวในตารางด้านบนสุดของไฟล์นี้ และเพิ่มหัวข้อ `/kiritor:<ชื่อ>` ของ skill
+5. แก้ `description` ใน `kiritor/.claude-plugin/plugin.json` และ `.claude-plugin/marketplace.json` แล้วขึ้น `version`
+6. ลอง `/kiritor:skill-explainer <ชื่อ>` แล้วดูหัวข้อ "ช่องโหว่" ว่ามีอะไรที่ควรเติมลงใน SKILL.md
+7. สร้างไฟล์ `.skill` ใหม่ทุกตัว แล้วตรวจ plugin:
+
+```bash
+cd kiritor/skills && for s in */; do s=${s%/}; rm -f ../$s.skill; zip -q -r -X ../$s.skill $s; done
+```
+
+```bash
+node --test tests/kiritor/*.test.mjs && claude plugin validate ./kiritor && claude plugin validate .
+```

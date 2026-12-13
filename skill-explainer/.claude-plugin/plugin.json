@@ -1,7 +1,0 @@
-{
-  "name": "skill-explainer",
-  "version": "0.1.0",
-  "description": "Reads any other skill (SKILL.md, references, scripts, templates) and writes a usage guide: how to call it, what it will ask, ready-to-copy prompts, example output, gaps, and an add-on prompt template. Read-only.",
-  "author": { "name": "wara17" },
-  "keywords": ["skills", "documentation", "usage-guide", "prompts"]
-}
