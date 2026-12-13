@@ -27,8 +27,9 @@
 | `docs/conventions/auth-security.md` | กฎ cookie, token, Server Action, env และ log |
 | `docs/conventions/ui.md` | กฎ UI กลาง + adapter ของ library ที่ใช้จริงเท่านั้น (ตอนนี้มี antd และ shadcn/Tailwind) |
 | `docs/conventions/clean-code.md` | กฎและตัวอย่างโค้ดดี/ไม่ดี |
+| `docs/conventions/testing.md` | กฎ unit test และ coverage gate (95% หรือ 100%) ว่าไฟล์แบบไหนเทสอย่างไร |
 | `docs/conventions/mfe.md` | เฉพาะแอปที่เป็น micro frontend: รูปแบบ, บทบาท host/child, เจ้าของ cookie, รูปแบบ message และกฎความปลอดภัย |
-| ไฟล์โค้ดตั้งต้น (เลือกได้) | env, HTTP client ทั้งฝั่ง browser และ server, session helper, QueryProvider, AntdProvider + theme, ESLint boundaries, `features/_example` |
+| ไฟล์โค้ดตั้งต้น (เลือกได้) | env, HTTP client ทั้งฝั่ง browser และ server, session helper, QueryProvider, AntdProvider + theme, ESLint boundaries, `features/_example` พร้อม **unit test ทุกไฟล์** และ vitest config ที่ตั้ง coverage gate ไว้ |
 
 ถ้าโปรเจกต์มีของบางอย่างอยู่แล้ว จะใช้ของเดิมและบันทึกไว้ในกฎ ไม่สร้างซ้ำและไม่ลบของเดิม
 
@@ -75,6 +76,15 @@ mkdir -p .claude/skills && unzip kiritor/next-js-starto.skill -d .claude/skills/
 ```bash
 cd kiritor/skills && rm -f ../next-js-starto.skill && zip -r -X ../next-js-starto.skill next-js-starto
 ```
+
+## Unit test และ code coverage
+
+- skill จะถาม coverage gate ข้อเดียว: **95%** (แนะนำ) หรือ **100%** แล้วเขียนลง `vitest.config.mts` (`THRESHOLD`) และกฎใน AGENTS.md
+- ทุก template มี test มาด้วย รวมแล้ว 22 ไฟล์ 70 test ได้ coverage **100%** ทั้ง statements, branches, functions และ lines
+- `npm run test:coverage` จะ fail ถ้า coverage ต่ำกว่า gate (ทดสอบแล้ว: ลบ test ของ actions ออกไฟล์เดียว → lines 92.64% → exit 1)
+- กฎที่เขียนให้ AI: ทุกการแก้โค้ดต้องมี test มาด้วย, ห้ามใช้ `exclude` หรือ `/* v8 ignore */` เพื่อดัน coverage, งานถือว่าเสร็จเมื่อ lint + typecheck + test:coverage + build ผ่าน
+- โปรเจกต์เดิมที่ coverage ยังต่ำ: เลือกได้ระหว่าง ratchet (ล็อกค่าปัจจุบันแล้วค่อยๆ ขยับขึ้นอัตโนมัติ + บังคับ 95% เฉพาะโค้ดใหม่ตามโฟลเดอร์) หรือบังคับทั้งโปรเจกต์ทันที ดู `references/testing.md`
+- ตัว skill เองก็มี test: `detect-stack.mjs` มี 28 test, coverage 100% และมีสคริปต์ตรวจ template แบบครบวงจร (ดู [TESTING.md](TESTING.md))
 
 ## สิ่งที่ต้องรู้ก่อนใช้
 

@@ -21,7 +21,7 @@ Use this to fill the Stack Decision table. One row per topic, in this order. "Fo
 | 14 | Forms | Keep library. antd → antd Form | antd project: antd Form. Otherwise react-hook-form |
 | 15 | Validation | zod/valibot/yup → keep | ➕ zod (shared client + server schemas) |
 | 16 | Client state | Keep. Server data inside a client store → ⚠️ move to TanStack/Server Components | useState/context; add zustand only when state is shared across distant components |
-| 17 | Testing | Keep | TODO; suggest vitest + Testing Library, Playwright for e2e |
+| 17 | Testing + coverage gate | Keep the runner; add thresholds. No/low tests on existing code → ❓ rollout (references/testing.md) | ➕ vitest + Testing Library + coverage; ❓ gate 95% / 100% |
 | 18 | Lint/format | Keep | ESLint (from create-next-app) + import boundary rule |
 | 19 | TS strict | true → ✅. false → ⚠️ suggest (do not flip it yourself) | strict: true |
 | 20 | Env vars | Secret-looking `NEXT_PUBLIC_*` → ⚠️ | Rule: only public values get `NEXT_PUBLIC_` |

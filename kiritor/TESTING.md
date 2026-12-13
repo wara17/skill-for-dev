@@ -9,6 +9,7 @@
 3. โค้ดตั้งต้นใช้งานได้จริง ปลอดภัย และ build ผ่าน
 4. **ข้อสำคัญที่สุด:** หลังรัน skill แล้ว งานถัดไปที่สั่ง AI ต้องเขียนออกมาตามกฎเดียวกัน
 5. รองรับ MFE, monorepo และ UI library แบบอื่น
+6. มี unit test และ code coverage ≥ 95% (ดีที่สุด 100%) ทั้งโค้ดที่สร้างให้และตัว skill เอง
 
 ## ตารางทดสอบ
 
@@ -20,7 +21,7 @@
 | A2 | `claude plugin marketplace add` + `install kiritor@skill-for-dev` | ติดตั้งได้ เปิดใช้งานอยู่ | ✅ |
 | A3 | แตก `.skill` ลง `.claude/skills/` | Claude เห็น `/next-js-starto` | ✅ |
 
-### B. ตัวตรวจ stack (`detect-stack.mjs`) มีชุดทดสอบอัตโนมัติ 10 ชุดที่ `tests/kiritor/`
+### B. ตัวตรวจ stack (`detect-stack.mjs`) มีชุดทดสอบอัตโนมัติ 28 test ที่ `tests/kiritor/` (coverage 100%)
 
 | # | โปรเจกต์ | คาดหวัง | ผล |
 |---|---|---|---|
@@ -82,6 +83,16 @@
 | เวลาที่ใช้ | ~2 นาที | ~20 นาที |
 | คะแนนชุดตรวจ | **13/13** | **10/12** |
 
+### G. Unit test และ code coverage (เป้าหมาย 95%, ได้ 100%)
+
+| # | ทดสอบ | คาดหวัง | ผล |
+|---|---|---|---|
+| G1 | template ทุกไฟล์ใน Next 16.5.1 ใหม่: `test:coverage` | ≥ 95% | ✅ **100%** statements 157/157, branches 98/98, functions 50/50, lines 136/136 (22 ไฟล์, 70 test) |
+| G2 | ลบ `actions.test.ts` ออก 1 ไฟล์ | gate ต้อง fail | ✅ lines 92.64% → exit 1 |
+| G3 | template + test ผ่าน typecheck, lint (0 warning) และ build | ผ่านทั้งหมด | ✅ |
+| G4 | `detect-stack.mjs` ของ skill เอง | ≥ 95% | ✅ **100%** lines, branches, functions (28 test) |
+| G5 | threshold ต่อโฟลเดอร์ (glob) และ `autoUpdate` ของ vitest 5 สำหรับโปรเจกต์เดิม | ใช้งานได้ | ✅ |
+
 ## สรุป: ทำงานได้ดีและตรงวัตถุประสงค์ไหม
 
 **ตรงวัตถุประสงค์ครับ** มีหลักฐานจากแต่ละข้อดังนี้
@@ -91,6 +102,7 @@
 - **ไม่แก้ก่อนได้รับอนุญาต (ข้อ 2):** ทั้ง 6 รอบที่เป็นแบบอ่านอย่างเดียวไม่เขียนไฟล์ใดเลย ทุกรอบรอคำตอบ และไม่ทับไฟล์เดิม
 - **อ่านโปรเจกต์ถูก (ข้อ 1):** จับ conflict ที่ไม่ได้ตั้งใจใส่ได้เองด้วย เช่น `next lint` ถูกเอาออกใน Next 16 และกฎ "ใช้ pnpm" ที่ขัดกับ lockfile ของ npm
 - **โค้ดตั้งต้น (ข้อ 3):** ใช้งานได้จริงตั้งแต่ build ไปจนถึงการทดสอบใน browser
+- **Unit test + coverage (ข้อ 6):** template ได้ 100% และ gate fail จริงเมื่อ test หาย ตัวตรวจ stack ของ skill ได้ 100%
 
 ## ที่แก้แล้วจากการทดสอบ
 
@@ -103,6 +115,9 @@
 | ใน Server Component ใช้ `Typography.Title` แล้ว build พัง | เพิ่มเป็นกฎใน adapter ของ antd |
 | ตัวตรวจไม่จับ `api.get` ใน `useEffect` และ `localStorage.getItem` | ขยาย pattern ให้ครอบคลุม |
 | ไม่รู้จัก MFE และ monorepo | เพิ่มการตรวจจับ, `references/mfe.md` และ `docs/conventions/mfe.md` |
+| ยังไม่มี unit test / coverage gate | เพิ่ม `references/testing.md`, vitest config + setup + helper, test ของทุก template และ refactor `detect-stack.mjs` ให้ import มาเทสได้ |
+| useItems test fail เพราะ QueryClient ของ test ไม่มี staleTime เหมือนของจริง | export `queryDefaults` แล้วใช้ร่วมกัน |
+| ESLint ไป lint โฟลเดอร์ `coverage/` | เพิ่ม `coverage/**` ใน globalIgnores (เขียนไว้ใน testing.md) |
 | antd กับ registry ใช้ `@ant-design/cssinjs` คนละรุ่น | ทดสอบแล้วว่า CSS ฝั่ง server ยังครบ จึงใส่เป็นข้อที่ต้องตรวจถ้าเจอหน้าเว็บไม่มีสไตล์ตอนโหลดแรก |
 
 ## ควรแก้ต่อ (ยังไม่ได้ทำ)
@@ -129,8 +144,22 @@ host (`/billing`) ฝัง child ที่ใช้ antd (`basePath /mfe/billin
 | JS ของ host อ่าน cookie แบบ HttpOnly ไม่ได้ | ✅ |
 | เว็บที่ origin อื่นฝัง child ไม่ได้ (`frame-ancestors 'self'`) | ✅ ถูกบล็อก |
 
-## วิธีรันชุดทดสอบตัวตรวจอีกครั้ง
+## วิธีรันชุดทดสอบอีกครั้ง
+
+ตัวตรวจ stack (เร็ว ไม่ต้องใช้ network):
 
 ```bash
 node --test tests/kiritor/detect-stack.test.mjs
+```
+
+ตัวตรวจ stack พร้อม coverage gate 95% (Node 22+):
+
+```bash
+node --test --experimental-test-coverage --test-coverage-include='kiritor/**' --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 tests/kiritor/detect-stack.test.mjs
+```
+
+template ทั้งหมดใน Next.js ใหม่ (scaffold → copy → typecheck → lint → test:coverage → build ใช้เวลาไม่กี่นาที ต้องใช้ network):
+
+```bash
+tests/kiritor/check-templates.sh
 ```

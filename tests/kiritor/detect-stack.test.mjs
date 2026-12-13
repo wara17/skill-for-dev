@@ -1,6 +1,7 @@
 // Regression tests for kiritor/skills/next-js-starto/scripts/detect-stack.mjs
 // Run: node --test tests/kiritor/detect-stack.test.mjs
-import { test } from "node:test";
+// Coverage gate (>=95%, currently 100%): see kiritor/TESTING.md section "Unit tests + coverage"
+import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -20,7 +21,9 @@ function fixture(files) {
   }
   return dir;
 }
-const scan = (dir) => JSON.parse(execFileSync("node", [SCRIPT, dir, "--json"], { encoding: "utf8" }));
+const { detectStack, formatText, main, stripJsonComments } = await import(SCRIPT);
+const scan = (dir, opts) => detectStack(dir, opts);
+const cli = (...args) => execFileSync("node", [SCRIPT, ...args], { encoding: "utf8" });
 const pkg = (deps, extra = {}) => ({ name: "t", dependencies: deps, ...extra });
 
 test("empty folder is a new project", () => {
@@ -72,7 +75,7 @@ test("messy antd project: all risks found", () => {
 
 test("never prints secret values", () => {
   const dir = fixture({ "package.json": pkg({ next: "16.5.1" }), ".env": "NEXT_PUBLIC_STRIPE_SECRET_KEY=sk_live_SUPERSECRET\nAPI_TOKEN=tok_HIDDEN\n" });
-  const out = execFileSync("node", [SCRIPT, dir], { encoding: "utf8" }) + execFileSync("node", [SCRIPT, dir, "--json"], { encoding: "utf8" });
+  const out = cli(dir) + cli(dir, "--json");
   assert.ok(!out.includes("SUPERSECRET") && !out.includes("tok_HIDDEN"));
   assert.ok(out.includes("NEXT_PUBLIC_STRIPE_SECRET_KEY"));
 });
@@ -102,4 +105,198 @@ test("MFE iframe host and child, with risks", () => {
   const safeChild = scan(fixture({ "package.json": pkg({ next: "16.5.1" }), "next.config.ts": "export default { headers: async () => [{ source: '/:p*', headers: [{ key: 'Content-Security-Policy', value: \"frame-ancestors 'self'\" }] }] }", "src/app/page.tsx": '"use client";\nexport default function P(){ return <button onClick={() => window.parent.postMessage({ t: 1 }, window.location.origin)} />; }' }));
   assert.equal(safeChild.risks.postMessageWildcard.length, 0);
   assert.equal(safeChild.risks.iframeChildWithoutFrameAncestors, false);
+});
+
+test("CLI prints JSON and text, default root is cwd", () => {
+  const dir = fixture({ "package.json": pkg({ next: "16.5.1" }) });
+  assert.equal(JSON.parse(cli(dir, "--json")).project.name, "t");
+  const text = execFileSync("node", [SCRIPT], { encoding: "utf8", cwd: dir });
+  assert.match(text, /^# Stack scan: t/);
+});
+
+test("main() logs JSON or text through the given logger", () => {
+  const dir = fixture({ "package.json": pkg({ next: "16.5.1" }) });
+  const logs = [];
+  const r = main([dir, "--json"], (x) => logs.push(x));
+  assert.equal(JSON.parse(logs[0]).root, r.root);
+  main([dir], (x) => logs.push(x));
+  assert.match(logs[1], /# Stack scan: t/);
+});
+
+test("empty project text and missing root", () => {
+  const empty = scan(fixture({ ".hidden": "", "readme.txt": "x" }));
+  assert.deepEqual(empty.files, ["readme.txt"]);
+  assert.match(formatText(empty), /NOT FOUND[\s\S]*readme\.txt/);
+  const none = scan(fixture({ ".hidden": "" }));
+  assert.match(formatText(none), /top-level entries: \(none\)/);
+  const missing = scan(path.join(os.tmpdir(), "starto-does-not-exist-" + Date.now()));
+  assert.equal(missing.emptyProject, true);
+  assert.deepEqual(missing.files, []);
+});
+
+test("broken package.json counts as empty project", () => {
+  assert.equal(scan(fixture({ "package.json": "{ not json" })).emptyProject, true);
+});
+
+test("tsconfig with comments and trailing commas is parsed", () => {
+  const tsconfig = '{\n // comment\n "compilerOptions": { /* c */ "strict": true, "paths": { "@/*": ["./src/*"], }, },\n}';
+  const r = scan(fixture({ "package.json": pkg({ next: "16.5.1", typescript: "^5" }), "tsconfig.json": tsconfig }));
+  assert.equal(r.project.tsStrict, true);
+  assert.deepEqual(r.project.pathAlias, ["@/*"]);
+  assert.equal(stripJsonComments('{"u":"http://x"}'), '{"u":"http://x"}');
+});
+
+test("minimal package.json: unnamed, no deps, no tsconfig", () => {
+  const r = scan(fixture({ "package.json": "{}" }));
+  assert.equal(r.project.name, null);
+  assert.equal(r.project.packageManager, "unknown");
+  assert.equal(r.project.tsStrict, null);
+  assert.deepEqual(r.project.pathAlias, []);
+  assert.equal(r.structure.router, "none");
+  const text = formatText(r);
+  assert.match(text, /# Stack scan: \(unnamed\)/);
+  assert.match(text, /src\/: no/);
+  assert.match(text, /monorepo: no/);
+  assert.match(text, /micro-frontend: none detected/);
+  assert.doesNotMatch(text, /antd \d/);
+});
+
+test("package manager from lockfile", () => {
+  for (const [file, pm] of [["pnpm-lock.yaml", "pnpm"], ["yarn.lock", "yarn"], ["bun.lock", "bun"], ["package-lock.json", "npm"]]) {
+    assert.equal(scan(fixture({ "package.json": pkg({}), [file]: "" })).project.packageManager, pm);
+  }
+});
+
+test("tooling, forms, state, auth, testing, AI files", () => {
+  const r = scan(fixture({
+    "package.json": pkg({ next: "16.5.1", "react-hook-form": "7", zod: "4", zustand: "5", "iron-session": "8", vitest: "5", "@biomejs/biome": "2" }, { scripts: { dev: "next dev" } }),
+    "eslint.config.mjs": "", ".prettierrc": "{}", "AGENTS.md": "x", "CLAUDE.md": "@AGENTS.md",
+    "src/lib/s.ts": 'import "server-only";\nexport function cn(...a){return a.join(" ")}\nconst S = z.object({}); const T = z.object({});',
+    "src/app/api/x/route.ts": "export async function GET(){}",
+    "src/app/a.ts": '"use server";\nexport async function act(){}',
+  }));
+  assert.deepEqual(r.forms, ["react-hook-form"]);
+  assert.deepEqual(r.validation, ["zod"]);
+  assert.deepEqual(r.clientState, ["zustand"]);
+  assert.deepEqual(r.auth.libraries, ["iron-session"]);
+  assert.equal(r.auth.usesServerOnly, true);
+  assert.deepEqual(r.testing, ["vitest"]);
+  assert.equal(r.tooling.eslintConfig, "eslint.config.mjs");
+  assert.equal(r.tooling.prettier, true);
+  assert.equal(r.tooling.biome, true);
+  assert.deepEqual(r.aiFiles, ["AGENTS.md", "CLAUDE.md"]);
+  assert.equal(r.zodObjectCount, 2);
+  assert.deepEqual(r.ui.cnUtil, ["src/lib/s.ts"]);
+  assert.deepEqual(r.data.routeHandlers, ["src/app/api/x/route.ts"]);
+  assert.deepEqual(r.data.serverActionFiles, ["src/app/a.ts"]);
+  assert.deepEqual(r.project.scripts, ["dev"]);
+  assert.deepEqual(r.structure.srcFolders.sort(), ["app", "lib"]);
+});
+
+test("antd with provider, registry, App.useApp and TanStack", () => {
+  const r = scan(fixture({
+    "package.json": pkg({ next: "16.5.1", antd: "6.7.3", "@ant-design/nextjs-registry": "1.3.0", "@tanstack/react-query": "^5" }),
+    "src/ui/antd/AntdProvider.tsx": '"use client";\nimport { App, ConfigProvider } from "antd"; import { AntdRegistry } from "@ant-design/nextjs-registry";\nexport function P({children}){ return <AntdRegistry><ConfigProvider><App>{children}</App></ConfigProvider></AntdRegistry>; }',
+    "src/lib/query/QueryProvider.tsx": '"use client";\nexport function Q({c}){ return <QueryClientProvider client={x}>{c}</QueryClientProvider>; }',
+    "src/features/a/A.tsx": '"use client";\nimport { App } from "antd"; export function A(){ const { message } = App.useApp(); message.success("ok"); return null; }',
+  }));
+  assert.equal(r.ui.antd.nextjsRegistry, "1.3.0");
+  assert.deepEqual(r.ui.antd.configProvider, ["src/ui/antd/AntdProvider.tsx"]);
+  assert.deepEqual(r.ui.antd.antdRegistry, ["src/ui/antd/AntdProvider.tsx"]);
+  assert.equal(r.ui.antd.usesAppUseApp, true);
+  assert.equal(r.ui.antd.directImportFiles, 1);
+  assert.deepEqual(r.ui.antd.staticMessageCalls, []);
+  assert.equal(r.data.tanstackVersion, "^5");
+  assert.deepEqual(r.data.queryClientProvider, ["src/lib/query/QueryProvider.tsx"]);
+  assert.equal(r.data.useClientFiles, 3);
+  assert.match(formatText(r), /antd 6\.7\.3, registry 1\.3\.0/);
+});
+
+test("long lists are shortened", () => {
+  const files = { "package.json": pkg({ next: "16.5.1" }) };
+  for (let i = 0; i < 7; i++) files[`src/c${i}.tsx`] = '"use client";\nimport {useEffect} from "react"; export function C(){ useEffect(() => { fetch("/x"); }, []); return null; }';
+  const r = scan(fixture(files));
+  assert.equal(r.data.fetchInUseEffectCount, 7);
+  assert.equal(r.data.fetchInUseEffect.length, 6);
+  assert.equal(r.data.fetchInUseEffect[5], "…(+2)");
+});
+
+test("maxFiles caps the walk and ignored folders are skipped", () => {
+  const files = { "package.json": pkg({ next: "16.5.1" }), "node_modules/x/i.js": "x", "coverage/a.js": "x", "notes.md": "x" };
+  for (let i = 0; i < 4; i++) files[`src/d${i}/f.ts`] = "x";
+  const dir = fixture(files);
+  assert.equal(scan(dir).project.sourceFiles, 4);
+  assert.ok(scan(dir, { maxFiles: 1 }).project.sourceFiles <= 2);
+});
+
+test("unreadable folders are skipped", () => {
+  const dir = fixture({ "package.json": pkg({}), "src/locked/a.ts": "x", "src/b.ts": "x" });
+  const real = fs.readdirSync;
+  const m = mock.method(fs, "readdirSync", (p, ...rest) => {
+    if (String(p).endsWith("locked")) throw Object.assign(new Error("EACCES"), { code: "EACCES" });
+    return real.call(fs, p, ...rest);
+  });
+  try { assert.equal(scan(dir).project.sourceFiles, 1); } finally { m.mock.restore(); }
+});
+
+test("next.config that cannot be read is treated as empty", () => {
+  const r = scan(fixture({ "package.json": pkg({ antd: "6" }), "next.config.ts/.keep": "" }));
+  assert.equal(r.structure.nextConfig, "next.config.ts");
+  assert.equal(r.structure.cacheComponents, false);
+  assert.equal(r.risks.antdWithCacheComponents, false);
+});
+
+test("a source file that cannot be read (broken symlink) does not stop the scan", () => {
+  const dir = fixture({ "package.json": pkg({}), "src/ok.ts": '"use client";' });
+  fs.symlinkSync(path.join(dir, "missing.ts"), path.join(dir, "src/dangling.ts"));
+  const r = scan(dir);
+  assert.equal(r.project.sourceFiles, 2);
+  assert.equal(r.data.useClientFiles, 1);
+});
+
+test("monorepo variants: workspaces.packages, marker files, missing package.json", () => {
+  const a = scan(fixture({ "package.json": { name: "m", workspaces: { packages: ["packages/*"] } }, "packages/ui/package.json": { name: "ui", devDependencies: { next: "16.5.1" } }, "packages/README.md": "x", "packages/empty/.keep": "" }));
+  assert.deepEqual(a.monorepo.workspaces, ["packages/*"]);
+  assert.deepEqual(a.monorepo.nextApps, [{ path: "packages/ui", next: "16.5.1", name: "ui" }]);
+  assert.match(formatText(a), /monorepo: yes, Next apps: packages\/ui \(next 16\.5\.1\)/);
+
+  const b = scan(fixture({ "package.json": { name: "m" }, "turbo.json": "{}", "apps/web/package.json": { dependencies: { next: "16" } } }));
+  assert.deepEqual(b.monorepo.nextApps, [{ path: "apps/web", next: "16", name: "web" }]);
+
+  const c = scan(fixture({ "package.json": { name: "m" }, "pnpm-workspace.yaml": "" }));
+  assert.equal(c.monorepo.isMonorepo, true);
+  assert.match(formatText(c), /none found under apps\/ packages\//);
+});
+
+test("MFE: zone with assetPrefix + Server Actions needs allowedOrigins; federation and single-spa", () => {
+  const zone = scan(fixture({ "package.json": pkg({ next: "16.5.1", "@module-federation/nextjs-mf": "8", "single-spa": "6" }), "next.config.js": 'module.exports = { assetPrefix: "/b-static", basePath: "/b" }', "src/app/a.ts": '"use server";\nexport async function a(){}' }));
+  assert.equal(zone.mfe.assetPrefix, true);
+  assert.equal(zone.risks.multiZonesWithoutAllowedOrigins, true);
+  assert.deepEqual(zone.mfe.roles, ["multi-zones zone (assetPrefix)", "module federation", "single-spa"]);
+  assert.match(formatText(zone), /basePath \/b/);
+
+  const ok = scan(fixture({ "package.json": pkg({ next: "16.5.1" }), "next.config.ts": 'export default { assetPrefix: "/x", experimental: { serverActions: { allowedOrigins: ["a.com"] } } }', "src/app/a.ts": '"use server";' }));
+  assert.equal(ok.risks.multiZonesWithoutAllowedOrigins, false);
+});
+
+test("frame headers found in proxy.ts / middleware.ts", () => {
+  for (const f of ["src/proxy.ts", "proxy.ts", "src/middleware.ts", "middleware.ts"]) {
+    const r = scan(fixture({ "package.json": pkg({ next: "^15" }), [f]: "res.headers.set('X-Frame-Options', 'SAMEORIGIN')" }));
+    assert.equal(r.mfe.frameHeaders, true, f);
+  }
+  assert.equal(scan(fixture({ "package.json": pkg({ next: "16" }), "src/proxy.ts": "x" })).structure.proxyFile, "src/proxy.ts");
+});
+
+test("text report contains every section", () => {
+  const dir = fixture({
+    "package.json": pkg({ next: "^16.1.0", react: "19", typescript: "5", antd: "6", axios: "1" }),
+    "components.json": "{}",
+    "next.config.ts": 'export default { cacheComponents: true, basePath: "/z" }',
+    "src/middleware.ts": "x",
+    "src/app/page.tsx": '"use client";\nimport { message } from "antd"; export default function P(){ message.error("x"); window.top.postMessage(1, "*"); return <iframe/>; }',
+  });
+  const text = formatText(scan(dir));
+  for (const s of ["## Risks", "pm: unknown", "+ shadcn (components.json)", "iframe host", "iframe child", "basePath /z", "middleware file on Next 16+: true", "antd with cacheComponents on (build breaks): true", 'postMessage with "*" target: src/app/page.tsx', "static message/modal calls: src/app/page.tsx"]) {
+    assert.ok(text.includes(s), s);
+  }
 });

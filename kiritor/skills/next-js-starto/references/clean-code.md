@@ -15,7 +15,7 @@ Write these into docs/conventions/clean-code.md. Keep the examples; AI follows e
 9. **Reuse before create.** Search `components/`, `ui/`, `lib/`, `hooks/` and the feature before writing a new helper.
 10. **Imports** follow docs/codebase/STRUCTURE.md directions; use the path alias (`@/…`), not long `../../..`.
 11. **Comments explain why, not what.** Delete commented-out code.
-12. **Tests** for pure logic, schemas, and hooks with non-trivial behavior. Test behavior, not implementation.
+12. **Tests** ship with every new or changed file and keep the coverage gate green; see docs/conventions/testing.md. Test behavior, not implementation.
 
 ## Examples
 

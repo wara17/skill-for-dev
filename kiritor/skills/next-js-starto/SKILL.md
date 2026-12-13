@@ -1,6 +1,6 @@
 ---
 name: next-js-starto
-description: "Set up or refresh one shared set of AI coding rules for a Next.js repo: reads the project, shows a Stack Decision table (UI library, data fetching, TanStack Query, Server Actions, auth/BFF, forms, validation, state), asks only what it cannot detect, then writes AGENTS.md, CLAUDE.md, Copilot pointer, docs/codebase/STRUCTURE.md and docs/conventions/*, plus optional starter code. Run once per project, and again when the stack changes. Use for requests like \"next-js-starto\", \"set up Next.js conventions\", \"วางกฎโปรเจกต์ Next\", \"เริ่มโปรเจกต์ next\", \"ทำ AGENTS.md\", \"refresh conventions\"."
+description: "Set up or refresh one shared set of AI coding rules for a Next.js repo: reads the project, shows a Stack Decision table (UI library, data fetching, TanStack Query, Server Actions, auth/BFF, forms, validation, state, testing with a coverage gate), asks only what it cannot detect, then writes AGENTS.md, CLAUDE.md, Copilot pointer, docs/codebase/STRUCTURE.md and docs/conventions/*, plus optional starter code. Run once per project, and again when the stack changes. Use for requests like \"next-js-starto\", \"set up Next.js conventions\", \"วางกฎโปรเจกต์ Next\", \"เริ่มโปรเจกต์ next\", \"ทำ AGENTS.md\", \"refresh conventions\"."
 argument-hint: "[claude|copilot|both] [new|existing|refresh]"
 ---
 
@@ -53,6 +53,7 @@ Rules for the table:
 - Security findings from the scan (token in localStorage, secret-looking `NEXT_PUBLIC_` names, auth only in proxy) are always ⚠️ and always listed, even if the user did not ask.
 - UI: detect the library; load only the matching adapter from `references/ui/adapters/`. If none is detected on a new project, ask with the options in `references/ui/ui-core.md`. If the library has no adapter, use ui-core only and ask the user for 3–5 key rules.
 - Ant Design: also resolve **theme** (central theme file, recommended, no question needed) and **import policy** (flexible / strict; ❓ unless the code or AGENTS.md already shows it). See `references/ui/adapters/antd.md`.
+- Testing: always a row. Ask the coverage gate (95% recommended, or 100%) and, for existing code with few tests, the rollout option. See `references/testing.md`.
 - Starter code: one row per item in `references/starter-code.md` (API client, query provider, UI provider, example feature, ESLint boundaries). Each is ➕ (create), ✅ (exists, document it) or ❓ (duplicates, choose one).
 
 Then ask **all** ❓ questions in one message, numbered, each with the recommended option first. Wait for answers.
@@ -76,6 +77,7 @@ Read `references/output-files.md` for exact file contents and layout. Summary:
 | `docs/conventions/auth-security.md` | From `references/auth-security.md`. |
 | `docs/conventions/ui.md` | ui-core + the chosen adapter only. Never include rules for a library the project does not use. |
 | `docs/conventions/clean-code.md` | From `references/clean-code.md`. |
+| `docs/conventions/testing.md` | From `references/testing.md`: tool, coverage gate, rules, patterns by file type. |
 | `docs/conventions/mfe.md` | Only for MFE apps, from `references/mfe.md`: style, role, cookie/session ownership, message contract, security rules. |
 | Starter code | Only items the user approved, from `assets/templates/`, adapted to the project's alias, folders and libraries. |
 
@@ -89,8 +91,8 @@ Rules while writing:
 ## 5. Verify
 
 - Every path and command named in the written files exists (planned folders labelled "planned").
-- Run the project's existing type check, lint and build if starter code was added. Report failures honestly; fix only what this skill wrote.
-- Dry-run the rules: answer this test prompt using only the written files, and show the answer: *"Add a users page with a searchable table and a delete button. Which files go where, how is the list fetched, how is delete done?"* If the answer is vague, the rules are vague: fix them.
+- Run the project's type check, lint, `test:coverage` and build if starter code or test setup was added. The coverage gate must pass. Report failures honestly; fix only what this skill wrote.
+- Dry-run the rules: answer this test prompt using only the written files, and show the answer: *"Add a users page with a searchable table and a delete button. Which files go where, how is the list fetched, how is delete done, which tests are needed?"* If the answer is vague, the rules are vague: fix them.
 
 ## 6. Report
 

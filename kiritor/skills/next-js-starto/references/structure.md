@@ -27,6 +27,7 @@ src/
   hooks/                      shared client hooks
   types/                      shared types
   config/                     env parsing (env.ts), constants
+  test/                       test helpers only (excluded from coverage)
 public/                       static assets
 ```
 
@@ -49,6 +50,7 @@ public/                       static assets
 | Utility | `lib/utils/` | camelCase.ts | `lib/utils/formatDate.ts` |
 | Env access | `config/env.ts` | | |
 | Test | next to file | `*.test.ts(x)` | `UserTable.test.tsx` |
+| Test helper | `test/` | camelCase / render.tsx | `test/render.tsx` |
 | Asset | `public/` | kebab-case | `public/logo.svg` |
 
 ## Move rules
