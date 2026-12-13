@@ -1,0 +1,14 @@
+{
+  "name": "skill-for-dev",
+  "description": "Dev pipeline skills and the kiritor toolkit for Next.js project conventions.",
+  "owner": {
+    "name": "wara17"
+  },
+  "plugins": [
+    {
+      "name": "kiritor",
+      "source": "./kiritor",
+      "description": "Next.js project rules and conventions toolkit (next-js-starto)."
+    }
+  ]
+}

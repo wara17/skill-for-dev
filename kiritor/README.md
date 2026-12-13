@@ -1,0 +1,100 @@
+# kiritor
+
+ชุดเครื่องมือสำหรับงาน dev ตอนนี้มี skill เดียวคือ `next-js-starto`
+
+**อ่านวิธีใช้แบบทีละขั้นที่ [USAGE.md](USAGE.md)**
+
+## `/kiritor:next-js-starto` ทำอะไร
+
+รันครั้งแรกในโปรเจกต์ Next.js เพื่อวาง "กฎกลาง" ให้ AI ทุกตัว (Claude, Copilot) และทุก skill ที่ใช้ทีหลังเขียนโค้ดไปทางเดียวกัน
+
+1. **อ่านโปรเจกต์** ด้วยสคริปต์ `scripts/detect-stack.mjs` (อ่านอย่างเดียว ไม่พิมพ์ค่า secret ออกมา)
+2. **แสดงตาราง Stack Decision** ว่าเจออะไร แนะนำอะไร และสถานะของแต่ละเรื่อง (✅ ⚠️ ❓ ➕ ➡️ ⏭️)
+3. **ถามเฉพาะเรื่องที่ดูจากโค้ดเองไม่ออก** โดยรวมไว้ในรอบเดียว ตัวเลือกที่แนะนำอยู่ข้อแรก
+4. **สรุปแผนแล้วรอยืนยัน** ระหว่างนี้ยังไม่แตะไฟล์ใดๆ
+5. **เขียนไฟล์ ตรวจ แล้วรายงาน** มีการลองตอบ test prompt ด้วยกฎที่เพิ่งเขียน เพื่อเช็คว่ากฎชัดพอ
+
+### ไฟล์ที่ได้
+
+| ไฟล์ | หน้าที่ |
+|---|---|
+| `AGENTS.md` | กฎหลักแบบสั้น อยู่ใน block `<!-- BEGIN:kiritor -->` (block อื่น เช่นของ Next.js เองยังอยู่ครบ) |
+| `CLAUDE.md` | มีแค่ `@AGENTS.md` |
+| `.github/copilot-instructions.md` | ชี้ไปที่ AGENTS.md |
+| `docs/codebase/STRUCTURE.md` | ไฟล์ไหนวางที่ไหน และ import ข้ามกันทางไหนได้บ้าง |
+| `docs/conventions/stack-decisions.md` | ตารางการตัดสินใจ เหตุผล รายการไฟล์ที่ควรย้ายตามกฎใหม่ และ TODO |
+| `docs/conventions/data-fetching.md` | กรณีไหนใช้ Server Component, TanStack Query, Server Action หรือ Route Handler |
+| `docs/conventions/auth-security.md` | กฎ cookie, token, Server Action, env และ log |
+| `docs/conventions/ui.md` | กฎ UI กลาง + adapter ของ library ที่ใช้จริงเท่านั้น (ตอนนี้มี antd และ shadcn/Tailwind) |
+| `docs/conventions/clean-code.md` | กฎและตัวอย่างโค้ดดี/ไม่ดี |
+| `docs/conventions/testing.md` | กฎ unit test และ coverage gate (95% หรือ 100%) ว่าไฟล์แบบไหนเทสอย่างไร |
+| `docs/conventions/mfe.md` | เฉพาะแอปที่เป็น micro frontend: รูปแบบ, บทบาท host/child, เจ้าของ cookie, รูปแบบ message และกฎความปลอดภัย |
+| ไฟล์โค้ดตั้งต้น (เลือกได้) | env, HTTP client ทั้งฝั่ง browser และ server, session helper, QueryProvider, AntdProvider + theme, ESLint boundaries, `features/_example` พร้อม **unit test ทุกไฟล์** และ vitest config ที่ตั้ง coverage gate ไว้ |
+
+ถ้าโปรเจกต์มีของบางอย่างอยู่แล้ว จะใช้ของเดิมและบันทึกไว้ในกฎ ไม่สร้างซ้ำและไม่ลบของเดิม
+
+### โหมด
+
+- **new:** โปรเจกต์ใหม่ จะเสนอโครงทั้งหมดให้
+- **existing:** ยึดของเดิม และชี้จุดที่เขียนปนกันหรือมีความเสี่ยงให้
+- **refresh:** รันซ้ำได้ จะแก้เฉพาะของใน block kiritor ส่วนที่คุณเขียนเองอยู่ครบ
+
+พิมพ์ระบุ target ได้ เช่น `/kiritor:next-js-starto claude` ถ้าไม่ระบุจะสร้างไฟล์ให้ทั้ง Claude และ Copilot
+
+## วิธีติดตั้ง
+
+### แบบ 1: ติดตั้งเป็น plugin ใน Claude Code (แนะนำ)
+
+ได้คำสั่ง `/kiritor:next-js-starto` และอัปเดตตาม repo ได้
+
+```bash
+claude plugin marketplace add wara17/skill-for-dev
+```
+
+```bash
+claude plugin install kiritor@skill-for-dev
+```
+
+repo นี้เป็น private เครื่องที่ติดตั้งจึงต้องมีสิทธิ์อ่าน repo ผ่าน git หรือ `gh` ก่อน ถ้าแค่อยากลองโดยไม่ติดตั้ง ใช้ `claude --plugin-dir ./kiritor` ได้
+
+### แบบ 2: ใช้ไฟล์ `.skill`
+
+`kiritor/next-js-starto.skill` คือไฟล์ zip ธรรมดา แตกไฟล์แล้ววางได้เลย ไม่ต้อง copy แปะทีละไฟล์
+
+```bash
+mkdir -p .claude/skills && unzip kiritor/next-js-starto.skill -d .claude/skills/
+```
+
+จะได้ `.claude/skills/next-js-starto/` แบบนี้คำสั่งจะเป็น `/next-js-starto` (ไม่มี `kiritor:` นำหน้า เพราะไม่ได้ติดตั้งผ่าน plugin)
+- ใช้กับทุกโปรเจกต์ในเครื่อง: แตกลง `~/.claude/skills/` แทน
+- Copilot (VS Code agent skills): แตกลง `.github/skills/` หรือ `.claude/skills/` ของโปรเจกต์ แต่ตำแหน่งที่ Copilot อ่านเปลี่ยนตามรุ่น ให้เช็คเอกสารของ VS Code รุ่นที่ใช้ก่อน
+
+ต้องแตกทั้งโฟลเดอร์ เพราะ skill ใช้ `references/`, `scripts/` และ `assets/` ประกอบด้วย จะเอาไปแค่ SKILL.md ไม่ได้
+
+สร้างไฟล์ `.skill` ใหม่หลังแก้ skill:
+
+```bash
+cd kiritor/skills && rm -f ../next-js-starto.skill && zip -r -X ../next-js-starto.skill next-js-starto
+```
+
+## Unit test และ code coverage
+
+- **ใช้เครื่องมือ test ที่โปรเจกต์มีอยู่:** ถ้าเจอ vitest ใช้ vitest ถ้าเจอ Jest ใช้ Jest (ไม่ย้ายให้ถ้าไม่ได้สั่ง) จะถามเฉพาะกรณีที่ยังไม่มีเลย: vitest (แนะนำ) หรือ Jest ส่วน Playwright/Cypress เป็น e2e ไม่นับเป็น unit test
+- ถาม coverage gate: **95%** (แนะนำ) หรือ **100%** แล้วเขียนลง config (`THRESHOLD`) และกฎใน AGENTS.md
+- **ลำดับการทำงาน:** TDD สำหรับ logic (schema, server data, Server Action, Route Handler, hook) และ bug fix (เขียน test ที่ fail ก่อน) ส่วน UI เขียนโค้ดก่อนแล้วเขียน test ตามในงานเดียวกัน
+- ทุก template มี test มาด้วย รวมแล้ว 23 ไฟล์ 70 test ได้ coverage **100%** ทั้ง statements, branches, functions และ lines **ทั้งบน vitest และ Jest** (โปรเจกต์ Jest ใช้ `scripts/vitest-to-jest.mjs` แปลงให้อัตโนมัติ)
+- `npm run test:coverage` จะ fail ถ้า coverage ต่ำกว่า gate (ทดสอบแล้ว: ลบ test ของ actions ออกไฟล์เดียว → lines 92.64% → exit 1)
+- กฎที่เขียนให้ AI: ทุกการแก้โค้ดต้องมี test มาด้วย, ห้ามใช้ `exclude` หรือ `/* v8 ignore */` เพื่อดัน coverage, งานถือว่าเสร็จเมื่อ lint + typecheck + test:coverage + build ผ่าน
+- โปรเจกต์เดิมที่ coverage ยังต่ำ: เลือกได้ระหว่าง ratchet (ล็อกค่าปัจจุบันแล้วค่อยๆ ขยับขึ้นอัตโนมัติ + บังคับ 95% เฉพาะโค้ดใหม่ตามโฟลเดอร์) หรือบังคับทั้งโปรเจกต์ทันที ดู `references/testing.md`
+- ตัว skill เองก็มี test: สคริปต์ทั้ง 2 ตัวมี 37 test, coverage 100% และมีสคริปต์ตรวจ template แบบครบวงจรทั้ง vitest และ Jest (ดู [TESTING.md](TESTING.md))
+
+## สิ่งที่ต้องรู้ก่อนใช้
+
+- **antd + Next 16 `cacheComponents`:** ทดสอบแล้วว่า build พังทุก route เพราะ antd เรียก `Math.random()`/`Date.now()` ตอน render skill จะแนะนำให้ปิด `cacheComponents` (ปิด `partialPrefetching` ด้วย) แล้วเขียนกฎ caching แบบไม่ใช้ cacheComponents ทดสอบได้ใหม่เมื่อ antd หรือ Next ออกตัวแก้
+- **skill เดิมที่ถูกแทน:** `nextjs-project-setup` และ `nextjs-antd-setup` ให้ถอนการติดตั้งเมื่อมั่นใจตัวนี้แล้ว ไม่งั้น AI จะเจอ skill หน้าที่ซ้ำกันสองตัว
+- **skill เดิมที่ยังต้องใช้:** `nextjs-login-flow` สำหรับลงมือทำ login จริง และ `codebase-summary-nextjs` สำหรับสร้าง CODEBASE.md
+- **ไม่ทำในตัวนี้:** สร้างหน้า feature จริง, ทำ login, ย้ายโค้ดเก่าให้ตรงกฎ (จะแค่ลิสต์ไว้ให้) และอัปเกรด Next
+
+## ผลทดสอบ
+
+วิธีใช้แบบทีละขั้นอยู่ที่ [USAGE.md](USAGE.md) ส่วนผลทดสอบล่าสุดอยู่ที่ [TESTING.md](TESTING.md)
