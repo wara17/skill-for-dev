@@ -1,7 +1,7 @@
 {
   "name": "kiritor",
-  "version": "0.2.0",
-  "description": "Kiritor dev toolkit. next-js-starto reads a Next.js repo, shows a stack decision table, then writes one shared set of AI rules (AGENTS.md + conventions) and optional starter code so every later AI task follows the same patterns. skill-explainer reads any other skill and writes a usage guide: inputs, questions it asks, ready-to-copy prompts, example output, gaps and an add-on prompt template.",
+  "version": "0.1.0",
+  "description": "Kiritor dev toolkit. next-js-starto reads a Next.js repo, shows a stack decision table, then writes one shared set of AI rules (AGENTS.md + conventions) and optional starter code so every later AI task follows the same patterns.",
   "author": { "name": "wara17" },
-  "keywords": ["nextjs", "conventions", "agents-md", "tanstack-query", "ant-design", "shadcn", "skill-explainer"]
+  "keywords": ["nextjs", "conventions", "agents-md", "tanstack-query", "ant-design", "shadcn"]
 }

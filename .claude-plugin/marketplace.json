@@ -1,6 +1,6 @@
 {
   "name": "skill-for-dev",
-  "description": "Dev pipeline skills and the kiritor toolkit for Next.js project conventions.",
+  "description": "Dev pipeline skills, the kiritor toolkit for Next.js project conventions, and skill-explainer.",
   "owner": {
     "name": "wara17"
   },
@@ -8,7 +8,12 @@
     {
       "name": "kiritor",
       "source": "./kiritor",
-      "description": "Next.js project rules and conventions toolkit (next-js-starto) and skill-explainer (usage guide for any skill)."
+      "description": "Next.js project rules and conventions toolkit (next-js-starto)."
+    },
+    {
+      "name": "skill-explainer",
+      "source": "./skill-explainer",
+      "description": "Reads another skill and writes a usage guide: inputs, questions, prompts, example output, gaps."
     }
   ]
 }

@@ -1,6 +1,6 @@
 # คู่มือใช้งาน `/kiritor:next-js-starto`
 
-> สร้างโดย `/kiritor:skill-explainer next-js-starto` จาก `kiritor/skills/next-js-starto/` เมื่อ 2026-12-13
+> สร้างโดย `/skill-explainer:skill-explainer next-js-starto` จาก `kiritor/skills/next-js-starto/` เมื่อ 2026-12-13
 > ตัวอย่างในหัวข้อ 8 มาจากเนื้อหาของ skill ไม่ได้รัน skill จริง ยกเว้นผลของ `detect-stack.mjs` ที่รันกับโปรเจกต์ทดสอบเปล่าใน scratch folder (สคริปต์อ่านอย่างเดียว)
 
 ## 1. สรุป
@@ -236,4 +236,4 @@ Next: uninstall nextjs-project-setup / nextjs-antd-setup; re-run after changing 
 - `references/decision-matrix.md` (55), `starter-code.md` (33), `output-files.md` (87), `testing.md` (110), `mfe.md` (55)
 - `scripts/detect-stack.mjs` (317): header, lockfile/monorepo detection, รันจริงกับโปรเจกต์ทดสอบ
 - `kiritor/USAGE.md` (160), `kiritor/README.md` (100)
-- inventory: `node kiritor/skills/skill-explainer/scripts/skill-inventory.mjs kiritor/skills/next-js-starto` → 65 ไฟล์, broken 0, unlinked 0
+- inventory: `node skill-explainer/skills/skill-explainer/scripts/skill-inventory.mjs kiritor/skills/next-js-starto` → 65 ไฟล์, broken 0, unlinked 0

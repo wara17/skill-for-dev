@@ -22,7 +22,7 @@ The argument is a skill name (`next-js-starto`, `kiritor:next-js-starto`) or a p
 Search in this order and stop at the first hit:
 1. The path as given.
 2. `.claude/skills/<name>/`, `.github/skills/<name>/` in the project.
-3. `*/skills/<name>/` in the current repo (plugin source, for example `kiritor/skills/<name>/`).
+3. `*/skills/<name>/` in the current repo (plugin source, for example `kiritor/skills/<name>/` or `<plugin>/skills/<name>/`).
 4. `~/.claude/skills/<name>/` and `~/.claude/plugins/**/skills/<name>/`.
 5. A `.skill` file (zip) with that name: list it with `unzip -l`, extract it into a scratch folder and read it there.
 

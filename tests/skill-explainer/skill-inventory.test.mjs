@@ -1,5 +1,5 @@
-// Tests for kiritor/skills/skill-explainer/scripts/skill-inventory.mjs
-// Run: node --test tests/kiritor/skill-inventory.test.mjs
+// Tests for skill-explainer/skills/skill-explainer/scripts/skill-inventory.mjs
+// Run: node --test tests/skill-explainer/skill-inventory.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -9,8 +9,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const SCRIPT = path.resolve(here, "../../kiritor/skills/skill-explainer/scripts/skill-inventory.mjs");
-const REPO_SKILLS = path.resolve(here, "../../kiritor/skills");
+const SCRIPT = path.resolve(here, "../../skill-explainer/skills/skill-explainer/scripts/skill-inventory.mjs");
+const REPO = path.resolve(here, "../..");
+// every plugin folder in this repo that has skills/<name>/SKILL.md
+const repoSkills = () =>
+  fs.readdirSync(REPO).flatMap((p) => {
+    const d = path.join(REPO, p, "skills");
+    return fs.existsSync(d) ? fs.readdirSync(d).map((n) => path.join(d, n)) : [];
+  });
 const { inventory, formatText, main, parseFrontmatter, extractRefs, walk } = await import(SCRIPT);
 
 function fixture(files) {
@@ -147,10 +153,12 @@ test("CLI runs end to end", () => {
   assert.match(execFileSync("node", [SCRIPT, dir], { encoding: "utf8" }), /Skill inventory: cli/);
 });
 
-test("real kiritor skills have no broken or unlinked files", () => {
-  for (const name of fs.readdirSync(REPO_SKILLS)) {
-    const r = inventory(path.join(REPO_SKILLS, name));
-    assert.deepEqual(r.broken, [], `${name} broken`);
-    assert.deepEqual(r.unlinked, [], `${name} unlinked`);
+test("every skill in this repo has no broken or unlinked files", () => {
+  const dirs = repoSkills();
+  assert.ok(dirs.length >= 2);
+  for (const dir of dirs) {
+    const r = inventory(dir);
+    assert.deepEqual(r.broken, [], `${dir} broken`);
+    assert.deepEqual(r.unlinked, [], `${dir} unlinked`);
   }
 });
