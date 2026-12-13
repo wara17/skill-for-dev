@@ -35,6 +35,10 @@ Then read what the script cannot judge: package.json, tsconfig, next.config.*, t
 
 Version truth: if `node_modules/next/dist/docs/` exists, it holds the docs for the *installed* Next version. Read the relevant page there (fetching-data, mutating-data, caching, data-security, proxy) before stating any Next API rule. Your training data may be older than the project. Never invent versions, commands or libraries; mark unknowns `TODO`.
 
+Monorepo (scan shows `monorepo: yes`): ask which app to set up (list the Next apps found), run the whole flow for that app with its folder as project root, and write the files there. Shared rules for all apps (MFE contract, theme) go into one shared doc that each app's AGENTS.md links to.
+
+Micro-frontend (scan shows MFE signals, or the user says so): load `references/mfe.md`, add its rows to the table, and ask its questions together with the other ❓.
+
 Not App Router (Pages Router only): say so, write only the generic parts (structure, clean code, UI), and mark data-fetching rules `TODO: Pages Router`. Both routers: new code goes in `app/`; say so in the rules.
 
 ## 2. Decide: show the Stack Decision table
@@ -72,6 +76,7 @@ Read `references/output-files.md` for exact file contents and layout. Summary:
 | `docs/conventions/auth-security.md` | From `references/auth-security.md`. |
 | `docs/conventions/ui.md` | ui-core + the chosen adapter only. Never include rules for a library the project does not use. |
 | `docs/conventions/clean-code.md` | From `references/clean-code.md`. |
+| `docs/conventions/mfe.md` | Only for MFE apps, from `references/mfe.md`: style, role, cookie/session ownership, message contract, security rules. |
 | Starter code | Only items the user approved, from `assets/templates/`, adapted to the project's alias, folders and libraries. |
 
 Rules while writing:

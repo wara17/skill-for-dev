@@ -25,6 +25,7 @@ UI: {library} · Data: {Server Components + TanStack Query v5 | …} · Forms: {
 4. UI → read `docs/conventions/ui.md`.
 5. Follow `docs/conventions/clean-code.md`. Copy the pattern of `{reference feature path}`.
 {6. Project overview: `docs/codebase/CODEBASE.md`.}
+{MFE: This app is the {host|child} of a {multi-zones|iframe} micro-frontend. Read `docs/conventions/mfe.md` before touching auth, navigation, messages or shared UI.}
 {7. Next.js APIs: read `node_modules/next/dist/docs/` for the installed version before using an API.}
 
 ## Core rules (short form; details in the files above)

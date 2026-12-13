@@ -2,6 +2,8 @@
 
 ชุดเครื่องมือสำหรับงาน dev ตอนนี้มี skill เดียวคือ `next-js-starto`
 
+**อ่านวิธีใช้แบบทีละขั้นที่ [USAGE.md](USAGE.md)**
+
 ## `/kiritor:next-js-starto` ทำอะไร
 
 รันครั้งแรกในโปรเจกต์ Next.js เพื่อวาง "กฎกลาง" ให้ AI ทุกตัว (Claude, Copilot) และทุก skill ที่ใช้ทีหลังเขียนโค้ดไปทางเดียวกัน
@@ -25,6 +27,7 @@
 | `docs/conventions/auth-security.md` | กฎ cookie, token, Server Action, env และ log |
 | `docs/conventions/ui.md` | กฎ UI กลาง + adapter ของ library ที่ใช้จริงเท่านั้น (ตอนนี้มี antd และ shadcn/Tailwind) |
 | `docs/conventions/clean-code.md` | กฎและตัวอย่างโค้ดดี/ไม่ดี |
+| `docs/conventions/mfe.md` | เฉพาะแอปที่เป็น micro frontend: รูปแบบ, บทบาท host/child, เจ้าของ cookie, รูปแบบ message และกฎความปลอดภัย |
 | ไฟล์โค้ดตั้งต้น (เลือกได้) | env, HTTP client ทั้งฝั่ง browser และ server, session helper, QueryProvider, AntdProvider + theme, ESLint boundaries, `features/_example` |
 
 ถ้าโปรเจกต์มีของบางอย่างอยู่แล้ว จะใช้ของเดิมและบันทึกไว้ในกฎ ไม่สร้างซ้ำและไม่ลบของเดิม
@@ -80,16 +83,6 @@ cd kiritor/skills && rm -f ../next-js-starto.skill && zip -r -X ../next-js-start
 - **skill เดิมที่ยังต้องใช้:** `nextjs-login-flow` สำหรับลงมือทำ login จริง และ `codebase-summary-nextjs` สำหรับสร้าง CODEBASE.md
 - **ไม่ทำในตัวนี้:** สร้างหน้า feature จริง, ทำ login, ย้ายโค้ดเก่าให้ตรงกฎ (จะแค่ลิสต์ไว้ให้) และอัปเกรด Next
 
-## ผลทดสอบ (2026-12-13, Next 16.5.1, antd 6.7.3, TanStack Query 5.108, zod 4.6)
+## ผลทดสอบ
 
-| ทดสอบ | ผล |
-|---|---|
-| `claude plugin validate` ทั้ง plugin และ marketplace (`--strict`) | ผ่าน |
-| ไฟล์โค้ดตั้งต้นในโปรเจกต์ Next จริง: typecheck, lint, build | ผ่าน |
-| กฎ ESLint: import `axios` นอก `src/lib/api` และ `antd` นอก `src/ui` (strict) | ถูกบล็อกตามที่ตั้งใจ |
-| Runtime กับ mock backend: SSR, ค้นหาผ่าน TanStack → Route Handler, ลบผ่าน Server Action, ไม่มี cookie แล้วได้ 401 | ผ่าน (ใช้ Playwright) |
-| detector กับ 3 แบบ: โปรเจกต์ว่าง, scaffold ใหม่, โปรเจกต์เก่าที่ตั้งใจใส่ปัญหาไว้ | จับปัญหาได้ครบ |
-| รัน skill จริงแบบ headless บนโปรเจกต์เก่า | แสดงตารางและถามคำถาม ไม่แก้ไฟล์ใดเลย |
-| รัน skill จริงบนโปรเจกต์ใหม่ (antd strict + TanStack + BFF) | เขียนไฟล์ครบ, lint/typecheck/build ผ่าน |
-| รันซ้ำแบบ refresh | ไม่สร้าง block ซ้ำ และส่วนที่ผู้ใช้เขียนเองอยู่ครบ |
-| แตก `.skill` ลง `.claude/skills/` | Claude Code เห็น skill และเรียกด้วย `/next-js-starto` ได้ |
+วิธีใช้แบบทีละขั้นอยู่ที่ [USAGE.md](USAGE.md) ส่วนผลทดสอบล่าสุดอยู่ที่ [TESTING.md](TESTING.md)

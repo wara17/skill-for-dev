@@ -25,6 +25,7 @@ Write the chosen row and the actual cookie names/paths (names only) into auth-se
 9. Redirect targets from query strings (`?next=`) must be relative paths inside the app.
 10. Dangerous HTML: no `dangerouslySetInnerHTML` with user content unless sanitized.
 11. Dependencies: ask before adding packages; prefer well-known ones.
+12. Micro-frontend: one owner sets the session cookie; tokens never travel via postMessage or URLs; postMessage targets an exact origin; listeners check `event.origin` and validate data. Details in references/mfe.md.
 
 ## Scan findings to always surface as ⚠️
 
@@ -32,4 +33,5 @@ Write the chosen row and the actual cookie names/paths (names only) into auth-se
 - `NEXT_PUBLIC_*SECRET*|*TOKEN*|*KEY*|*PASSWORD*`
 - auth checks only in proxy/middleware
 - Server Actions without validation or auth check
+- MFE risks from the scan (postMessage `"*"`, message listener without origin check, iframe child without `frame-ancestors`, multi-zones + Server Actions without `allowedOrigins`)
 - `middleware.ts` on Next 16+ (renamed to `proxy.ts`; do not rename without being asked, just note it)

@@ -42,6 +42,7 @@ If `cacheComponents` is on and antd is used (detector flags `antdWithCacheCompon
 - create-next-app's `globals.css` ships a `prefers-color-scheme: dark` block that fights antd's light theme: flag it as a TODO (remove, or add antd's dark algorithm on purpose).
 - Strict policy: enable `antdPattern` in `eslint/boundaries.mjs` (blocks `antd`, `antd/*`, `@ant-design/*` outside `src/ui`).
 - Template: `assets/templates/ui/antd/`.
+- Check `npm ls @ant-design/cssinjs` (or the pnpm/yarn equivalent): antd and the registry can resolve different versions. Tested Next 16.5 + antd 6.7.3 + registry 1.3.0 with 2.1.2/2.2.0 side by side: SSR CSS was still complete. If the first paint is unstyled, dedupe by adding `@ant-design/cssinjs` at antd's version as a direct dependency.
 
 ## Rules to write (section `## Ant Design` in ui.md, short pointer in AGENTS.md)
 

@@ -73,6 +73,10 @@ const counters = {
   routeHandlers: [],
   zodSchemas: 0,
   cnUtil: [],
+  iframes: [],
+  postMessageStar: [],
+  messageListenerNoOriginCheck: [],
+  parentWindowUse: [],
 };
 
 const shortList = (arr, n = 5) => (arr.length > n ? [...arr.slice(0, n), `…(+${arr.length - n})`] : arr);
@@ -98,6 +102,10 @@ for (const f of files) {
   if (/(^|\/)route\.(ts|js)$/.test(r) && /(^|\/)app\//.test(r)) counters.routeHandlers.push(r);
   counters.zodSchemas += (src.match(/\bz\.object\s*\(/g) ?? []).length;
   if (/export\s+function\s+cn\s*\(/.test(src)) counters.cnUtil.push(r);
+  if (/<iframe\b/i.test(src)) counters.iframes.push(r);
+  if (/postMessage\s*\([^)]*,\s*['"`]\*['"`]/.test(src)) counters.postMessageStar.push(r);
+  if (/addEventListener\s*\(\s*['"]message['"]/.test(src) && !/\.origin\b/.test(src)) counters.messageListenerNoOriginCheck.push(r);
+  if (/window\.(parent|top)\b/.test(src)) counters.parentWindowUse.push(r);
 }
 
 // ---------- structure ----------
@@ -111,6 +119,45 @@ const lockfile = [["pnpm-lock.yaml", "pnpm"], ["yarn.lock", "yarn"], ["bun.lockb
 const tsconfig = readJson("tsconfig.json");
 const nextConfig = ["next.config.ts", "next.config.mjs", "next.config.js"].find(exists) ?? null;
 const nextConfigText = nextConfig ? readText(nextConfig) : "";
+
+// ---------- monorepo ----------
+const workspaces = Array.isArray(pkg.workspaces) ? pkg.workspaces : pkg.workspaces?.packages ?? [];
+const isMonorepo = workspaces.length > 0 || exists("pnpm-workspace.yaml") || exists("turbo.json") || exists("nx.json") || exists("lerna.json");
+const nextApps = [];
+if (isMonorepo) {
+  for (const base of ["apps", "packages", "services", "frontends"]) {
+    const dir = path.join(root, base);
+    if (!fs.existsSync(dir)) continue;
+    for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!d.isDirectory()) continue;
+      const pj = readJson(`${base}/${d.name}/package.json`);
+      const all = { ...(pj?.dependencies ?? {}), ...(pj?.devDependencies ?? {}) };
+      if (all.next) nextApps.push({ path: `${base}/${d.name}`, next: all.next, name: pj.name ?? d.name });
+    }
+  }
+}
+
+// ---------- micro-frontend signals ----------
+const cfg = nextConfigText ?? "";
+const externalRewrites = (cfg.match(/destination\s*:\s*[`'"](https?:\/\/|\$\{)[^`'"]*[`'"]/g) ?? []).length;
+const mfe = {
+  externalRewrites,                                   // multi-zones host routing paths to other apps
+  assetPrefix: /assetPrefix\s*:/.test(cfg),           // multi-zones child zone
+  basePath: (cfg.match(/basePath\s*:\s*[`'"]([^`'"]+)/) ?? [])[1] ?? null,
+  serverActionsAllowedOrigins: /allowedOrigins/.test(cfg),
+  frameHeaders: /frame-ancestors|X-Frame-Options/i.test(cfg) || /frame-ancestors|X-Frame-Options/i.test(readText("src/proxy.ts") ?? readText("proxy.ts") ?? readText("src/middleware.ts") ?? readText("middleware.ts") ?? ""),
+  iframes: counters.iframes,
+  usesWindowParent: counters.parentWindowUse,
+  moduleFederation: anyOf(["@module-federation/nextjs-mf", "@module-federation/enhanced", "@originjs/vite-plugin-federation"]),
+  singleSpa: anyOf(["single-spa", "single-spa-react"]),
+};
+const mfeRoles = [];
+if (mfe.externalRewrites > 0) mfeRoles.push("multi-zones host (rewrites paths to other apps)");
+if (mfe.assetPrefix) mfeRoles.push("multi-zones zone (assetPrefix)");
+if (mfe.iframes.length) mfeRoles.push("iframe host (embeds other apps)");
+if (mfe.usesWindowParent.length) mfeRoles.push("iframe child (talks to window.parent)");
+if (mfe.moduleFederation.length) mfeRoles.push("module federation");
+if (mfe.singleSpa.length) mfeRoles.push("single-spa");
 
 // env var NAMES only
 const envFiles = fs.readdirSync(root).filter((f) => /^\.env/.test(f));
@@ -181,12 +228,18 @@ const result = {
   testing: anyOf(["jest", "vitest", "@playwright/test", "cypress", "@testing-library/react", "msw"]),
   tooling: { eslintConfig, prettier: has("prettier") || exists(".prettierrc") || exists(".prettierrc.json"), biome: has("@biomejs/biome") },
   aiFiles,
+  monorepo: { isMonorepo, workspaces, nextApps },
+  mfe: { roles: mfeRoles, ...mfe },
   risks: {
     tokenInWebStorage: shortList(counters.tokenInWebStorage),
     publicEnvLooksSecret: publicSecretLike,
     multipleAxiosInstances: counters.axiosCreate.length > 1,
     mixedAntdImportStyle: counters.antdDirectImports.length > 0 && counters.uiEntryImports.length > 0,
     antdWithCacheComponents: has("antd") && /cacheComponents\s*:\s*true/.test(nextConfigText ?? ""),
+    postMessageWildcard: shortList(counters.postMessageStar),
+    messageListenerWithoutOriginCheck: shortList(counters.messageListenerNoOriginCheck),
+    iframeChildWithoutFrameAncestors: counters.parentWindowUse.length > 0 && !mfe.frameHeaders,
+    multiZonesWithoutAllowedOrigins: (externalRewrites > 0 || mfe.assetPrefix) && counters.serverActions.length > 0 && !mfe.serverActionsAllowedOrigins,
     middlewareOnNext16: !!middlewareFile && /^[\^~]?(1[6-9]|[2-9]\d)/.test(ver("next") ?? ""),
   },
 };
@@ -212,12 +265,18 @@ if (asJson) {
     `- auth: ${j(result.auth.libraries)} · server-only used: ${result.auth.usesServerOnly}`,
     `- testing: ${j(result.testing)} · eslint: ${j(result.tooling.eslintConfig)} · prettier: ${result.tooling.prettier} · biome: ${result.tooling.biome}`,
     `- existing AI files: ${j(result.aiFiles)}`,
+    `- monorepo: ${result.monorepo.isMonorepo ? `yes, Next apps: ${result.monorepo.nextApps.map((a) => `${a.path} (next ${a.next})`).join(", ") || "none found under apps/ packages/"} → run this skill per app` : "no"}`,
+    `- micro-frontend: ${result.mfe.roles.length ? result.mfe.roles.join("; ") : "none detected"}${result.mfe.basePath ? ` · basePath ${result.mfe.basePath}` : ""} · iframe files: ${j(result.mfe.iframes)} · frame-ancestors/X-Frame-Options set: ${result.mfe.frameHeaders}`,
     "",
     "## Risks",
     `- token in localStorage/sessionStorage: ${j(k.tokenInWebStorage)}`,
     `- NEXT_PUBLIC_ vars that look secret: ${j(k.publicEnvLooksSecret)}`,
     `- multiple axios instances: ${k.multipleAxiosInstances}`,
     `- mixed antd import style: ${k.mixedAntdImportStyle}`,
+    `- postMessage with "*" target: ${j(k.postMessageWildcard)}`,
+    `- "message" listener without origin check: ${j(k.messageListenerWithoutOriginCheck)}`,
+    `- iframe child without frame-ancestors header: ${k.iframeChildWithoutFrameAncestors}`,
+    `- multi-zones + Server Actions without allowedOrigins: ${k.multiZonesWithoutAllowedOrigins}`,
     `- middleware file on Next 16+: ${k.middlewareOnNext16}`,
     `- antd with cacheComponents on (build breaks): ${k.antdWithCacheComponents}`,
   ].filter((l) => l !== null);

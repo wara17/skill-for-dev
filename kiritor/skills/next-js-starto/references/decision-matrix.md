@@ -30,6 +30,8 @@ Use this to fill the Stack Decision table. One row per topic, in this order. "Fo
 | 23 | Starter: UI provider/theme | per adapter | ➕ |
 | 24 | Starter: example feature | Good existing feature → ✅ name it | ➕ `features/_example` |
 | 25 | Starter: ESLint boundaries | Existing rule → ✅ | ➕ |
+| 26a | Monorepo | Several Next apps → ❓ which app now; run per app | - |
+| 26b | Micro-frontend | Signals found → confirm style + role (references/mfe.md); risks (postMessage "*", listener without origin check, child without frame-ancestors, multi-zones without allowedOrigins) are ⚠️ | ⏭️ unless the user says MFE |
 | 26 | AI files | Existing CLAUDE.md / copilot-instructions with content → ❓ move content into AGENTS.md? | ➕ |
 
 ## Example table
