@@ -48,40 +48,21 @@
 
 พิมพ์ระบุ target ได้ เช่น `/kiritor:next-js-starto claude` ถ้าไม่ระบุจะสร้างไฟล์ให้ทั้ง Claude และ Copilot
 
-## วิธีติดตั้ง
+## วิธีติดตั้งและใช้งาน
 
-### แบบ 1: ติดตั้งเป็น plugin ใน Claude Code (แนะนำ)
+| ใช้กับ | อ่าน |
+|---|---|
+| Claude Code | [README-claude.md](README-claude.md) |
+| GitHub Copilot (CLI และ VS Code) | [README-copilot.md](README-copilot.md) |
 
-ได้คำสั่ง `/kiritor:next-js-starto` และอัปเดตตาม repo ได้
+สรุปสั้นๆ: ทั้งสองตัวใช้ marketplace เดียวกัน (`wara17/skill-for-dev`) และ plugin เดียวกัน (`kiritor@skill-for-dev`)
 
 ```bash
-claude plugin marketplace add wara17/skill-for-dev
+claude plugin marketplace add wara17/skill-for-dev && claude plugin install kiritor@skill-for-dev
 ```
 
 ```bash
-claude plugin install kiritor@skill-for-dev
-```
-
-repo นี้เป็น private เครื่องที่ติดตั้งจึงต้องมีสิทธิ์อ่าน repo ผ่าน git หรือ `gh` ก่อน ถ้าแค่อยากลองโดยไม่ติดตั้ง ใช้ `claude --plugin-dir ./kiritor` ได้
-
-### แบบ 2: ใช้ไฟล์ `.skill`
-
-`kiritor/next-js-starto.skill` คือไฟล์ zip ธรรมดา แตกไฟล์แล้ววางได้เลย ไม่ต้อง copy แปะทีละไฟล์
-
-```bash
-mkdir -p .claude/skills && unzip kiritor/next-js-starto.skill -d .claude/skills/
-```
-
-จะได้ `.claude/skills/next-js-starto/` แบบนี้คำสั่งจะเป็น `/next-js-starto` (ไม่มี `kiritor:` นำหน้า เพราะไม่ได้ติดตั้งผ่าน plugin)
-- ใช้กับทุกโปรเจกต์ในเครื่อง: แตกลง `~/.claude/skills/` แทน
-- Copilot (VS Code agent skills): แตกลง `.github/skills/` หรือ `.claude/skills/` ของโปรเจกต์ แต่ตำแหน่งที่ Copilot อ่านเปลี่ยนตามรุ่น ให้เช็คเอกสารของ VS Code รุ่นที่ใช้ก่อน
-
-ต้องแตกทั้งโฟลเดอร์ เพราะ skill ใช้ `references/`, `scripts/` และ `assets/` ประกอบด้วย จะเอาไปแค่ SKILL.md ไม่ได้
-
-สร้างไฟล์ `.skill` ใหม่หลังแก้ skill:
-
-```bash
-cd kiritor/skills && rm -f ../next-js-starto.skill && zip -r -X ../next-js-starto.skill next-js-starto
+copilot plugin marketplace add wara17/skill-for-dev && copilot plugin install kiritor@skill-for-dev
 ```
 
 ## Unit test และ code coverage
@@ -132,10 +113,10 @@ cd kiritor/skills && rm -f ../skill-explainer.skill && zip -r -X ../skill-explai
 
 ## เพิ่ม skill ใหม่ใน kiritor
 
-1. สร้างโฟลเดอร์ `kiritor/skills/<ชื่อ>/` ที่มี `SKILL.md` (frontmatter ต้องมี `name` และ `description` ถ้ารับ argument ให้ใส่ `argument-hint` ด้วย) ส่วน `references/`, `scripts/` และ `assets/` ใส่ตามที่ต้องใช้
+1. สร้างโฟลเดอร์ `kiritor/skills/<ชื่อ>/` ที่มี `SKILL.md` (frontmatter ต้องมี `name` ที่ตรงกับชื่อโฟลเดอร์ ใช้ได้แค่ตัวเล็ก ตัวเลข และ `-` ไม่อย่างนั้น Copilot จะไม่โหลด skill และต้องมี `description` ถ้ารับ argument ให้ใส่ `argument-hint` ด้วย) ส่วน `references/`, `scripts/` และ `assets/` ใส่ตามที่ต้องใช้
 2. ไฟล์ทุกไฟล์ในโฟลเดอร์ต้องมี markdown อ้างถึง test `tests/kiritor/skill-inventory.test.mjs` จะตรวจ skill ทุกตัวใน `kiritor/skills/` เอง และจะ fail ถ้าเจอลิงก์เสีย (broken) หรือไฟล์ที่ไม่มีใครอ้างถึง (unlinked)
 3. ถ้ามี script ให้เขียน test ไว้ที่ `tests/kiritor/<script>.test.mjs` แล้วรักษา coverage ไว้ที่ 95% ขึ้นไป
-4. เพิ่มแถวในตารางด้านบนสุดของไฟล์นี้ และเพิ่มหัวข้อ `/kiritor:<ชื่อ>` ของ skill
+4. เพิ่มแถวในตารางด้านบนสุดของไฟล์นี้ เพิ่มหัวข้อ `/kiritor:<ชื่อ>` ของ skill และเพิ่มคำสั่งแตกไฟล์ `.skill` ใน [README-claude.md](README-claude.md) กับ [README-copilot.md](README-copilot.md)
 5. แก้ `description` ใน `kiritor/.claude-plugin/plugin.json` และ `.claude-plugin/marketplace.json` แล้วขึ้น `version`
 6. ลอง `/kiritor:skill-explainer <ชื่อ>` แล้วดูหัวข้อ "ช่องโหว่" ว่ามีอะไรที่ควรเติมลงใน SKILL.md
 7. สร้างไฟล์ `.skill` ใหม่ทุกตัว แล้วตรวจ plugin:

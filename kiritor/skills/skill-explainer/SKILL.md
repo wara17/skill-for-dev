@@ -21,9 +21,9 @@ The argument is a skill name (`next-js-starto`, `kiritor:next-js-starto`) or a p
 
 Search in this order and stop at the first hit:
 1. The path as given.
-2. `.claude/skills/<name>/`, `.github/skills/<name>/` in the project.
+2. `.claude/skills/<name>/`, `.github/skills/<name>/`, `.agents/skills/<name>/` in the project.
 3. `*/skills/<name>/` in the current repo (plugin source, for example `kiritor/skills/<name>/` or `<plugin>/skills/<name>/`).
-4. `~/.claude/skills/<name>/` and `~/.claude/plugins/**/skills/<name>/`.
+4. `~/.claude/skills/<name>/`, `~/.copilot/skills/<name>/`, `~/.agents/skills/<name>/`, and installed plugins (`~/.claude/plugins/**/skills/<name>/`, Copilot's plugin folder).
 5. A `.skill` file (zip) with that name: list it with `unzip -l`, extract it into a scratch folder and read it there.
 
 Several matches with different content: list them with their paths and ask which one. No match: list the skills you did find and stop. No argument: list the skills found and ask which one.
@@ -52,7 +52,7 @@ Use the layout in `references/guide-template.md`, sections in this order:
 1. **Summary** — one paragraph, then "does" / "does not" lists.
 2. **When to use / when not** — include which sibling skill to use instead, if any.
 3. **Before you run** — prerequisites (stack, files, tools, state of git) and install.
-4. **How to call** — the command, every argument with its default, and what the skill detects by itself so the user need not say it.
+4. **How to call** — the command (for a plugin skill `/<plugin>:<name>` in both Claude Code and Copilot), every argument with its default, and what the skill detects by itself so the user need not say it.
 5. **What it will ask you** — each stop point, the options, the recommended option, and a sample answer.
 6. **Steps it runs** — numbered, marking which steps are read-only and which write.
 7. **Ready-to-copy prompts** — minimal, full (answers pre-supplied so it asks less), and 1–2 edge cases.

@@ -6,6 +6,8 @@ skill นี้รัน**ครั้งแรกครั้งเดียว
 
 ## ขั้นที่ 0: ติดตั้ง (ทำครั้งเดียวต่อเครื่อง)
 
+รายละเอียดทุกวิธี: [README-claude.md](README-claude.md) · ใช้กับ Copilot: [README-copilot.md](README-copilot.md)
+
 **Claude Code (แนะนำ):**
 
 ```bash

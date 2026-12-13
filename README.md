@@ -64,12 +64,16 @@ trigger phrase ในสองไฟล์คล้ายกันมาก (ต
   เป็นพฤติกรรมตั้งใจ (เก็บไว้เป็นหลักฐาน pass/fail ของ AC) ไม่ใช่บั๊ก ต้องลบเองเมื่อ
   ตรวจสอบเสร็จแล้ว
 
-## kiritor (Next.js)
+## kiritor (dev toolkit)
 
-โฟลเดอร์ `kiritor/` เป็น Claude Code plugin มี skill `/kiritor:next-js-starto` ไว้รันครั้งแรกในโปรเจกต์
-Next.js เพื่อวางกฎกลาง (AGENTS.md + docs/conventions) ให้ AI และ skill อื่นเขียนโค้ดไปทางเดียวกัน
-มีทั้งแบบติดตั้งเป็น plugin และแบบไฟล์ `kiritor/next-js-starto.skill` ดูรายละเอียดและวิธีติดตั้งที่
-[`kiritor/README.md`](kiritor/README.md)
+โฟลเดอร์ `kiritor/` เป็น plugin ที่รวม skill หลายตัวไว้ด้วยกัน ใช้ได้ทั้ง Claude Code และ GitHub Copilot
+
+| skill | ทำอะไร |
+|---|---|
+| `/kiritor:next-js-starto` | รันครั้งแรกในโปรเจกต์ Next.js เพื่อวางกฎกลาง (AGENTS.md + docs/conventions) ให้ AI และ skill อื่นเขียนโค้ดไปทางเดียวกัน |
+| `/kiritor:skill-explainer` | อ่าน skill อื่นแล้วเขียนคู่มือ: วิธีเรียก, สิ่งที่จะถาม, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ และ template พรอมต์เสริม |
+
+วิธีติดตั้ง: Claude Code ดู [`kiritor/README-claude.md`](kiritor/README-claude.md) · Copilot ดู [`kiritor/README-copilot.md`](kiritor/README-copilot.md) · ภาพรวมดู [`kiritor/README.md`](kiritor/README.md)
 
 ```bash
 claude plugin marketplace add wara17/skill-for-dev
