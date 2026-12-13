@@ -87,10 +87,13 @@
 
 | # | ทดสอบ | คาดหวัง | ผล |
 |---|---|---|---|
-| G1 | template ทุกไฟล์ใน Next 16.5.1 ใหม่: `test:coverage` | ≥ 95% | ✅ **100%** statements 157/157, branches 98/98, functions 50/50, lines 136/136 (22 ไฟล์, 70 test) |
+| G1 | template ทุกไฟล์ใน Next 16.5.1 ใหม่ + vitest 5: `test:coverage` | ≥ 95% | ✅ **100%** statements 157/157, branches 98/98, functions 50/50, lines 136/136 (23 ไฟล์, 70 test) |
+| G1b | template เดียวกัน + Jest 30 (แปลงด้วย `vitest-to-jest.mjs`) | ≥ 95% | ✅ **100%** ทุกตัว, 70 test, typecheck/lint/build ผ่าน |
+| G2b | Jest: ลบ `actions.test.ts` | gate ต้อง fail | ✅ 94.53% → exit 1 |
 | G2 | ลบ `actions.test.ts` ออก 1 ไฟล์ | gate ต้อง fail | ✅ lines 92.64% → exit 1 |
 | G3 | template + test ผ่าน typecheck, lint (0 warning) และ build | ผ่านทั้งหมด | ✅ |
-| G4 | `detect-stack.mjs` ของ skill เอง | ≥ 95% | ✅ **100%** lines, branches, functions (28 test) |
+| G4 | สคริปต์ของ skill เอง (`detect-stack.mjs`, `vitest-to-jest.mjs`) | ≥ 95% | ✅ **100%** lines, branches, functions (37 test) |
+| G6 | ตรวจ runner: ไม่มี / vitest / jest (dep, config, `package.json#jest`) / ทั้งคู่ / มีแค่ Playwright | ใช้ของเดิม ถามเฉพาะตอนไม่มี | ✅ |
 | G5 | threshold ต่อโฟลเดอร์ (glob) และ `autoUpdate` ของ vitest 5 สำหรับโปรเจกต์เดิม | ใช้งานได้ | ✅ |
 
 ## สรุป: ทำงานได้ดีและตรงวัตถุประสงค์ไหม
@@ -146,20 +149,26 @@ host (`/billing`) ฝัง child ที่ใช้ antd (`basePath /mfe/billin
 
 ## วิธีรันชุดทดสอบอีกครั้ง
 
-ตัวตรวจ stack (เร็ว ไม่ต้องใช้ network):
+สคริปต์ของ skill (เร็ว ไม่ต้องใช้ network):
 
 ```bash
-node --test tests/kiritor/detect-stack.test.mjs
+node --test tests/kiritor/detect-stack.test.mjs tests/kiritor/vitest-to-jest.test.mjs
 ```
 
 ตัวตรวจ stack พร้อม coverage gate 95% (Node 22+):
 
 ```bash
-node --test --experimental-test-coverage --test-coverage-include='kiritor/**' --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 tests/kiritor/detect-stack.test.mjs
+node --test --experimental-test-coverage --test-coverage-include='kiritor/**' --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 tests/kiritor/detect-stack.test.mjs tests/kiritor/vitest-to-jest.test.mjs
 ```
 
 template ทั้งหมดใน Next.js ใหม่ (scaffold → copy → typecheck → lint → test:coverage → build ใช้เวลาไม่กี่นาที ต้องใช้ network):
 
 ```bash
 tests/kiritor/check-templates.sh
+```
+
+แบบ Jest:
+
+```bash
+RUNNER=jest tests/kiritor/check-templates.sh
 ```

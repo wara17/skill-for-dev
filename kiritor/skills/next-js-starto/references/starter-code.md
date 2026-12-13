@@ -14,15 +14,15 @@ Templates live in `<skill>/assets/templates/`. They are starting points: adapt i
 | UI provider + theme (antd) | `ui/antd/AntdProvider.tsx`, `ui/antd/theme.ts` (+ test) → `src/ui/` | antd chosen and no provider | ✅; inline tokens → ⚠️ propose moving to theme.ts |
 | Example feature | `features/_example/**`, `app/example-items/*`, `app/api/example-items/route.ts` | no good existing feature to point at | name the existing feature as reference instead |
 | ESLint boundaries | `eslint/boundaries.mjs` | always offer | merge into existing config, do not replace it |
-| Test setup | `testing/vitest.config.mts`, `testing/vitest.setup.ts` → project root; `testing/test/render.tsx` → `src/test/` | testing row is ➕ | vitest exists → merge thresholds/setup; jest → keep jest, see testing.md |
-| Tests for each template | `*.test.ts(x)` next to each template file, `app/layout.test.tsx` | always with the files they test | adapt mocks to the real layout/providers |
+| Test setup | vitest: `testing/vitest.config.mts`, `testing/vitest.setup.ts`; jest: `testing/jest.config.mjs`, `testing/jest.setup.ts` → project root; `testing/test/render.tsx` → `src/test/` | no unit runner yet | runner exists → merge missing pieces (alias, setup, thresholds) into its config |
+| Tests for each template | `*.test.ts(x)` next to each template file, `app/layout.test.tsx` | always with the files they test | adapt mocks to the real layout/providers; Jest project → run `scripts/vitest-to-jest.mjs` on them |
 
 ## Dependencies the templates need
 
 - zod (`zod`), `server-only`
 - TanStack: `@tanstack/react-query` (optional `@tanstack/react-query-devtools`)
 - antd: `antd`, `@ant-design/nextjs-registry`
-- Tests (dev): `vitest`, `@vitest/coverage-v8`, `@vitejs/plugin-react`, `jsdom`, `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`, `@testing-library/dom`, and `@types/node` ≥22
+- Tests (dev): see the Install table in `references/testing.md` (vitest set or Jest set)
 
 Install only after the plan is confirmed, with the project's package manager.
 

@@ -10,6 +10,6 @@ describe("/example-items error boundary", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Could not load items.");
     expect(screen.queryByText("internal detail")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(retry).toHaveBeenCalledOnce();
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 });

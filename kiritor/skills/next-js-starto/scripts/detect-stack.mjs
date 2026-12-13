@@ -78,6 +78,7 @@ export function detectStack(rootArg = ".", { maxFiles = MAX_FILES } = {}) {
     postMessageStar: [],
     messageListenerNoOriginCheck: [],
     parentWindowUse: [],
+    testFiles: 0,
   };
 
 
@@ -106,6 +107,7 @@ export function detectStack(rootArg = ".", { maxFiles = MAX_FILES } = {}) {
     if (/postMessage\s*\([^)]*,\s*['"`]\*['"`]/.test(src)) counters.postMessageStar.push(r);
     if (/addEventListener\s*\(\s*['"]message['"]/.test(src) && !/\.origin\b/.test(src)) counters.messageListenerNoOriginCheck.push(r);
     if (/window\.(parent|top)\b/.test(src)) counters.parentWindowUse.push(r);
+    if (/\.(test|spec)\.[cm]?[jt]sx?$/.test(r)) counters.testFiles++;
   }
 
   // ---------- structure ----------
@@ -169,6 +171,22 @@ export function detectStack(rootArg = ".", { maxFiles = MAX_FILES } = {}) {
     }
   }
 
+  // ---------- unit test runner (e2e tools do not count) ----------
+  const CONFIG_EXT = ["ts", "mts", "cts", "js", "mjs", "cjs"];
+  const vitestConfig = CONFIG_EXT.map((e) => `vitest.config.${e}`).find(exists) ?? null;
+  const jestConfig = [...CONFIG_EXT.map((e) => `jest.config.${e}`), "jest.config.json"].find(exists) ?? null;
+  const usesVitest = has("vitest") || !!vitestConfig;
+  const usesJest = has("jest") || !!jestConfig || pkg.jest != null;
+  const unitRunner = usesVitest && usesJest ? "both" : usesVitest ? "vitest" : usesJest ? "jest" : null;
+  const runnerConfigText = [vitestConfig, jestConfig].filter(Boolean).map(readText).join("\n") + JSON.stringify(pkg.jest ?? {});
+  const testRunner = {
+    unit: unitRunner,
+    config: vitestConfig ?? jestConfig ?? (pkg.jest ? "package.json#jest" : null),
+    coverageGate: /thresholds\s*:|coverageThreshold/.test(runnerConfigText),
+    e2e: anyOf(["@playwright/test", "cypress"]),
+    testFiles: counters.testFiles,
+  };
+
   const aiFiles = ["AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md", "docs/codebase/STRUCTURE.md", "docs/codebase/CODEBASE.md", "docs/conventions/stack-decisions.md"].filter(exists);
   const eslintConfig = ["eslint.config.mjs", "eslint.config.js", "eslint.config.ts", ".eslintrc.json", ".eslintrc.js", ".eslintrc.cjs", ".eslintrc"].find(exists) ?? null;
 
@@ -226,6 +244,7 @@ export function detectStack(rootArg = ".", { maxFiles = MAX_FILES } = {}) {
       usesServerOnly: counters.serverOnlyImports > 0 || has("server-only"),
     },
     testing: anyOf(["jest", "vitest", "@playwright/test", "cypress", "@testing-library/react", "msw"]),
+    testRunner,
     tooling: { eslintConfig, prettier: has("prettier") || exists(".prettierrc") || exists(".prettierrc.json"), biome: has("@biomejs/biome") },
     aiFiles,
     monorepo: { isMonorepo, workspaces, nextApps },
@@ -265,7 +284,8 @@ export function formatText(result) {
     `- route handlers: ${j(d.routeHandlers)} · "use server" files: ${j(d.serverActionFiles)} · "use client" files: ${d.useClientFiles}`,
     `- forms: ${j(result.forms)} · validation: ${j(result.validation)} · client state: ${j(result.clientState)}`,
     `- auth: ${j(result.auth.libraries)} · server-only used: ${result.auth.usesServerOnly}`,
-    `- testing: ${j(result.testing)} · eslint: ${j(result.tooling.eslintConfig)} · prettier: ${result.tooling.prettier} · biome: ${result.tooling.biome}`,
+    `- unit test runner: ${result.testRunner.unit ?? "none → ask: vitest (recommended) or jest"}${result.testRunner.config ? ` (${result.testRunner.config})` : ""} · coverage gate set: ${result.testRunner.coverageGate} · test files: ${result.testRunner.testFiles} · e2e: ${j(result.testRunner.e2e)}`,
+    `- testing libs: ${j(result.testing)} · eslint: ${j(result.tooling.eslintConfig)} · prettier: ${result.tooling.prettier} · biome: ${result.tooling.biome}`,
     `- existing AI files: ${j(result.aiFiles)}`,
     `- monorepo: ${result.monorepo.isMonorepo ? `yes, Next apps: ${result.monorepo.nextApps.map((a) => `${a.path} (next ${a.next})`).join(", ") || "none found under apps/ packages/"} → run this skill per app` : "no"}`,
     `- micro-frontend: ${result.mfe.roles.length ? result.mfe.roles.join("; ") : "none detected"}${result.mfe.basePath ? ` · basePath ${result.mfe.basePath}` : ""} · iframe files: ${j(result.mfe.iframes)} · frame-ancestors/X-Frame-Options set: ${result.mfe.frameHeaders}`,

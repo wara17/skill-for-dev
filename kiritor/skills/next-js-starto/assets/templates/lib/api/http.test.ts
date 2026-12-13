@@ -4,9 +4,15 @@ import { jsonResponse } from "@/test/render";
 import { ApiError } from "./errors";
 import { http } from "./http";
 
+const realFetch = globalThis.fetch;
 const fetchMock = vi.fn();
-beforeEach(() => vi.stubGlobal("fetch", fetchMock));
-afterEach(() => fetchMock.mockReset());
+beforeEach(() => {
+  globalThis.fetch = fetchMock;
+});
+afterEach(() => {
+  globalThis.fetch = realFetch;
+  fetchMock.mockReset();
+});
 
 const Item = z.object({ id: z.string() });
 

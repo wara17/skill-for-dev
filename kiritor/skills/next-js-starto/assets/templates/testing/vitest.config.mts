@@ -15,6 +15,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    clearMocks: true,
     restoreMocks: true,
     unstubEnvs: true,
     unstubGlobals: true,

@@ -37,7 +37,8 @@ UI: {library} · Data: {Server Components + TanStack Query v5 | …} · Forms: {
 - Tokens never in browser JS: HttpOnly cookies only. Token/secret code imports `"server-only"`.
 - proxy.ts is only a first gate; every data access re-checks the session.
 - UI: {library}, import policy **{flexible|strict}**, theme in `{path}`. {one-line adapter key rule}
-- Every new/changed file has a test next to it. Coverage gate {N}% (lines, statements, functions, branches); never exclude files or add ignore comments to pass it.
+- Every new/changed file has a test next to it ({runner}). Coverage gate {N}% (lines, statements, functions, branches); never exclude files or add ignore comments to pass it.
+- TDD for logic (schemas, server data, Server Actions, Route Handlers, hooks) and bug fixes (failing test first). UI: code first, test in the same change.
 - Done = lint + typecheck + test:coverage + build pass.
 - Reuse before create. Ask before adding a dependency or changing structure. Never commit secrets.
 <!-- END:kiritor -->

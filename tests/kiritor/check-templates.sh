@@ -2,7 +2,7 @@
 # End-to-end check of next-js-starto starter templates in a fresh Next.js app.
 # Scaffolds Next, copies every template + test, then runs:
 #   typecheck → lint → test:coverage (gate 95%) → build
-# Usage: tests/kiritor/check-templates.sh [workdir]   (needs network for npm)
+# Usage: [RUNNER=vitest|jest] tests/kiritor/check-templates.sh [workdir]   (needs network for npm)
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -10,8 +10,9 @@ T="$REPO/kiritor/skills/next-js-starto/assets/templates"
 WORK="${1:-$(mktemp -d)}"
 APP="$WORK/app"
 NEXT_VERSION="${NEXT_VERSION:-16.5.1}"
+RUNNER="${RUNNER:-vitest}"
 
-echo "› scaffold Next $NEXT_VERSION in $APP"
+echo "› scaffold Next $NEXT_VERSION in $APP (runner: $RUNNER)"
 rm -rf "$APP"; mkdir -p "$WORK"
 npx -y "create-next-app@$NEXT_VERSION" "$APP" --ts --eslint --app --src-dir --no-tailwind --no-react-compiler \
   --import-alias "@/*" --use-npm --skip-install --disable-git --yes >/dev/null
@@ -21,7 +22,11 @@ echo "› copy templates"
 mkdir -p src/ui src/test
 for d in config lib features app; do cp -R "$T/$d" src/; done
 cp "$T"/ui/antd/* src/ui/
-cp "$T/testing/vitest.config.mts" "$T/testing/vitest.setup.ts" .
+if [ "$RUNNER" = jest ]; then
+  cp "$T/testing/jest.config.mjs" "$T/testing/jest.setup.ts" .
+else
+  cp "$T/testing/vitest.config.mts" "$T/testing/vitest.setup.ts" .
+fi
 cp "$T/testing/test/render.tsx" src/test/
 cp "$T/eslint/boundaries.mjs" eslint-boundaries.mjs
 rm -f src/app/page.module.css
@@ -66,6 +71,8 @@ describe("home page", () => {
 });
 TSX
 
+if [ "$RUNNER" = jest ]; then node "$REPO/kiritor/skills/next-js-starto/scripts/vitest-to-jest.mjs" src >/dev/null; fi
+
 # antd needs cacheComponents off (see references/ui/adapters/antd.md)
 cat > next.config.ts <<'TS'
 import type { NextConfig } from "next";
@@ -85,10 +92,11 @@ s = s.replace(/("next-env\.d\.ts",\n)/, '$1    "coverage/**",\n');
 fs.writeFileSync("eslint.config.mjs", s);
 JS
 
-node - <<'JS'
+RUNNER="$RUNNER" node - <<'JS'
 const fs = require("fs");
 const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
-Object.assign(p.scripts, { typecheck: "tsc --noEmit", test: "vitest run", "test:coverage": "vitest run --coverage" });
+const jest = process.env.RUNNER === "jest";
+Object.assign(p.scripts, { typecheck: "tsc --noEmit", test: jest ? "jest" : "vitest run", "test:coverage": jest ? "jest --coverage" : "vitest run --coverage" });
 fs.writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");
 JS
 
@@ -97,11 +105,15 @@ echo "API_BASE_URL=http://127.0.0.1:9" > .env.local
 echo "› install"
 npm install --no-audit --no-fund --loglevel=error >/dev/null
 npm install --no-audit --no-fund --loglevel=error zod server-only @tanstack/react-query antd @ant-design/nextjs-registry >/dev/null
-npm install --no-audit --no-fund --loglevel=error -D vitest @vitest/coverage-v8 @vitejs/plugin-react jsdom \
-  @testing-library/react @testing-library/user-event @testing-library/jest-dom @testing-library/dom "@types/node@^22" >/dev/null
+TL="@testing-library/react @testing-library/user-event @testing-library/jest-dom @testing-library/dom"
+if [ "$RUNNER" = jest ]; then
+  npm install --no-audit --no-fund --loglevel=error -D jest jest-environment-jsdom jest-fixed-jsdom @types/jest $TL >/dev/null
+else
+  npm install --no-audit --no-fund --loglevel=error -D vitest @vitest/coverage-v8 @vitejs/plugin-react jsdom $TL "@types/node@^22" >/dev/null
+fi
 
 echo "› typecheck";      npm run -s typecheck
 echo "› lint";           npm run -s lint
 echo "› test:coverage";  npm run -s test:coverage
 echo "› build";          npm run -s build >/dev/null
-echo "✔ templates OK in $APP"
+echo "✔ templates OK with $RUNNER in $APP"

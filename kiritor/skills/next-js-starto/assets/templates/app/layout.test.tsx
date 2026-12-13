@@ -1,4 +1,4 @@
-// @vitest-environment node
+/** @vitest-environment node */
 // Root layout renders <html>, so render it to a string instead of into jsdom.
 // Adapt the provider mocks to the providers this project's layout actually uses.
 import { renderToStaticMarkup } from "react-dom/server";

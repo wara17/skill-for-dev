@@ -2,24 +2,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { jsonResponse } from "@/test/render";
 
-const cookieGet = vi.fn();
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: cookieGet }) }));
-const connection = vi.fn(async () => {});
-vi.mock("next/server", () => ({ connection: () => connection() }));
-const env = vi.hoisted(() => ({ API_BASE_URL: "https://api.test" as string | undefined, SESSION_COOKIE_NAME: "session" }));
-vi.mock("@/config/env", () => ({ env }));
+// Mocks are hoisted above these consts, so factories read them lazily (getter / arrow).
+// The `mock` prefix keeps this file portable to Jest.
+const mockCookieGet = vi.fn();
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: mockCookieGet }) }));
+const mockConnection = vi.fn(async () => {});
+vi.mock("next/server", () => ({ connection: () => mockConnection() }));
+const mockEnv = { API_BASE_URL: "https://api.test" as string | undefined, SESSION_COOKIE_NAME: "session" };
+vi.mock("@/config/env", () => ({ get env() { return mockEnv; } }));
 
 import { serverApi } from "./server-client";
 
 const fetchMock = vi.fn();
 const Item = z.object({ id: z.string() });
 
+const realFetch = globalThis.fetch;
 beforeEach(() => {
-  vi.stubGlobal("fetch", fetchMock);
-  env.API_BASE_URL = "https://api.test";
-  cookieGet.mockReturnValue({ value: "tok" });
+  globalThis.fetch = fetchMock;
+  mockEnv.API_BASE_URL = "https://api.test";
+  mockCookieGet.mockReturnValue({ value: "tok" });
 });
-afterEach(() => fetchMock.mockReset());
+afterEach(() => {
+  globalThis.fetch = realFetch;
+  fetchMock.mockReset();
+});
 
 const lastCall = () => {
   const [url, init] = fetchMock.mock.calls.at(-1)!;
@@ -30,8 +36,8 @@ describe("serverApi", () => {
   it("waits for request time, sends the session token as Bearer and never caches user data", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ id: "1" }));
     await expect(serverApi.get("/items", Item)).resolves.toEqual({ id: "1" });
-    expect(connection).toHaveBeenCalled();
-    expect(cookieGet).toHaveBeenCalledWith("session");
+    expect(mockConnection).toHaveBeenCalled();
+    expect(mockCookieGet).toHaveBeenCalledWith("session");
     const { url, init, headers } = lastCall();
     expect(url).toBe("https://api.test/items");
     expect(init).toMatchObject({ method: "GET", cache: "no-store", body: undefined });
@@ -62,19 +68,19 @@ describe("serverApi", () => {
     fetchMock.mockResolvedValue(jsonResponse({ id: "1" }));
     await serverApi.get("/public", Item, { auth: false });
     const { init, headers } = lastCall();
-    expect(cookieGet).not.toHaveBeenCalled();
+    expect(mockCookieGet).not.toHaveBeenCalled();
     expect(headers.get("Authorization")).toBeNull();
     expect(init.cache).toBeUndefined();
   });
 
   it("fails with 401 and does not call the backend when there is no session", async () => {
-    cookieGet.mockReturnValue(undefined);
+    mockCookieGet.mockReturnValue(undefined);
     await expect(serverApi.get("/items", Item)).rejects.toMatchObject({ status: 401, code: "UNAUTHENTICATED" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("fails clearly when API_BASE_URL is missing", async () => {
-    env.API_BASE_URL = undefined;
+    mockEnv.API_BASE_URL = undefined;
     await expect(serverApi.get("/items", Item)).rejects.toMatchObject({ status: 500, code: "CONFIG" });
   });
 

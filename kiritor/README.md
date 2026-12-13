@@ -79,12 +79,14 @@ cd kiritor/skills && rm -f ../next-js-starto.skill && zip -r -X ../next-js-start
 
 ## Unit test และ code coverage
 
-- skill จะถาม coverage gate ข้อเดียว: **95%** (แนะนำ) หรือ **100%** แล้วเขียนลง `vitest.config.mts` (`THRESHOLD`) และกฎใน AGENTS.md
-- ทุก template มี test มาด้วย รวมแล้ว 22 ไฟล์ 70 test ได้ coverage **100%** ทั้ง statements, branches, functions และ lines
+- **ใช้เครื่องมือ test ที่โปรเจกต์มีอยู่:** ถ้าเจอ vitest ใช้ vitest ถ้าเจอ Jest ใช้ Jest (ไม่ย้ายให้ถ้าไม่ได้สั่ง) จะถามเฉพาะกรณีที่ยังไม่มีเลย: vitest (แนะนำ) หรือ Jest ส่วน Playwright/Cypress เป็น e2e ไม่นับเป็น unit test
+- ถาม coverage gate: **95%** (แนะนำ) หรือ **100%** แล้วเขียนลง config (`THRESHOLD`) และกฎใน AGENTS.md
+- **ลำดับการทำงาน:** TDD สำหรับ logic (schema, server data, Server Action, Route Handler, hook) และ bug fix (เขียน test ที่ fail ก่อน) ส่วน UI เขียนโค้ดก่อนแล้วเขียน test ตามในงานเดียวกัน
+- ทุก template มี test มาด้วย รวมแล้ว 23 ไฟล์ 70 test ได้ coverage **100%** ทั้ง statements, branches, functions และ lines **ทั้งบน vitest และ Jest** (โปรเจกต์ Jest ใช้ `scripts/vitest-to-jest.mjs` แปลงให้อัตโนมัติ)
 - `npm run test:coverage` จะ fail ถ้า coverage ต่ำกว่า gate (ทดสอบแล้ว: ลบ test ของ actions ออกไฟล์เดียว → lines 92.64% → exit 1)
 - กฎที่เขียนให้ AI: ทุกการแก้โค้ดต้องมี test มาด้วย, ห้ามใช้ `exclude` หรือ `/* v8 ignore */` เพื่อดัน coverage, งานถือว่าเสร็จเมื่อ lint + typecheck + test:coverage + build ผ่าน
 - โปรเจกต์เดิมที่ coverage ยังต่ำ: เลือกได้ระหว่าง ratchet (ล็อกค่าปัจจุบันแล้วค่อยๆ ขยับขึ้นอัตโนมัติ + บังคับ 95% เฉพาะโค้ดใหม่ตามโฟลเดอร์) หรือบังคับทั้งโปรเจกต์ทันที ดู `references/testing.md`
-- ตัว skill เองก็มี test: `detect-stack.mjs` มี 28 test, coverage 100% และมีสคริปต์ตรวจ template แบบครบวงจร (ดู [TESTING.md](TESTING.md))
+- ตัว skill เองก็มี test: สคริปต์ทั้ง 2 ตัวมี 37 test, coverage 100% และมีสคริปต์ตรวจ template แบบครบวงจรทั้ง vitest และ Jest (ดู [TESTING.md](TESTING.md))
 
 ## สิ่งที่ต้องรู้ก่อนใช้
 

@@ -300,3 +300,28 @@ test("text report contains every section", () => {
     assert.ok(text.includes(s), s);
   }
 });
+
+test("unit test runner: none, vitest, jest, both; e2e tools do not count", () => {
+  const none = scan(fixture({ "package.json": pkg({ next: "16", "@playwright/test": "1", cypress: "13" }), "e2e/home.spec.ts": "x" }));
+  assert.deepEqual(none.testRunner, { unit: null, config: null, coverageGate: false, e2e: ["@playwright/test", "cypress"], testFiles: 1 });
+  assert.match(formatText(none), /unit test runner: none → ask: vitest \(recommended\) or jest · coverage gate set: false · test files: 1 · e2e: @playwright\/test, cypress/);
+
+  const vitest = scan(fixture({ "package.json": pkg({ vitest: "5" }), "vitest.config.mts": "export default { test: { coverage: { thresholds: { lines: 95 } } } }", "src/a.test.ts": "x" }));
+  assert.deepEqual([vitest.testRunner.unit, vitest.testRunner.config, vitest.testRunner.coverageGate], ["vitest", "vitest.config.mts", true]);
+  assert.match(formatText(vitest), /unit test runner: vitest \(vitest\.config\.mts\) · coverage gate set: true/);
+
+  const vitestConfigOnly = scan(fixture({ "package.json": pkg({}), "vitest.config.ts": "export default {}" }));
+  assert.deepEqual([vitestConfigOnly.testRunner.unit, vitestConfigOnly.testRunner.coverageGate], ["vitest", false]);
+
+  const jestPkg = scan(fixture({ "package.json": pkg({}, { jest: { coverageThreshold: { global: { lines: 80 } } } }) }));
+  assert.deepEqual([jestPkg.testRunner.unit, jestPkg.testRunner.config, jestPkg.testRunner.coverageGate], ["jest", "package.json#jest", true]);
+
+  const jestFile = scan(fixture({ "package.json": pkg({}), "jest.config.js": "module.exports = {}" }));
+  assert.deepEqual([jestFile.testRunner.unit, jestFile.testRunner.config], ["jest", "jest.config.js"]);
+
+  const jestDep = scan(fixture({ "package.json": pkg({ jest: "30" }) }));
+  assert.deepEqual([jestDep.testRunner.unit, jestDep.testRunner.config], ["jest", null]);
+
+  const both = scan(fixture({ "package.json": pkg({ jest: "30", vitest: "5" }) }));
+  assert.equal(both.testRunner.unit, "both");
+});

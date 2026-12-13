@@ -53,7 +53,7 @@ Rules for the table:
 - Security findings from the scan (token in localStorage, secret-looking `NEXT_PUBLIC_` names, auth only in proxy) are always ⚠️ and always listed, even if the user did not ask.
 - UI: detect the library; load only the matching adapter from `references/ui/adapters/`. If none is detected on a new project, ask with the options in `references/ui/ui-core.md`. If the library has no adapter, use ui-core only and ask the user for 3–5 key rules.
 - Ant Design: also resolve **theme** (central theme file, recommended, no question needed) and **import policy** (flexible / strict; ❓ unless the code or AGENTS.md already shows it). See `references/ui/adapters/antd.md`.
-- Testing: always a row. Ask the coverage gate (95% recommended, or 100%) and, for existing code with few tests, the rollout option. See `references/testing.md`.
+- Testing: always a row. Use the unit runner the project already has (`testRunner.unit`: vitest or jest; Playwright/Cypress are e2e and do not count). Only when there is none (or both) ask which runner: vitest (recommended) or jest. Ask the coverage gate (95% recommended, or 100%) and, for existing code with few tests, the rollout option. Jest: copy the template tests, then run `node <skill>/scripts/vitest-to-jest.mjs src`. See `references/testing.md`.
 - Starter code: one row per item in `references/starter-code.md` (API client, query provider, UI provider, example feature, ESLint boundaries). Each is ➕ (create), ✅ (exists, document it) or ❓ (duplicates, choose one).
 
 Then ask **all** ❓ questions in one message, numbered, each with the recommended option first. Wait for answers.
