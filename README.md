@@ -64,6 +64,21 @@ trigger phrase ในสองไฟล์คล้ายกันมาก (ต
   เป็นพฤติกรรมตั้งใจ (เก็บไว้เป็นหลักฐาน pass/fail ของ AC) ไม่ใช่บั๊ก ต้องลบเองเมื่อ
   ตรวจสอบเสร็จแล้ว
 
+## kiritor (Next.js)
+
+โฟลเดอร์ `kiritor/` เป็น Claude Code plugin มี skill `/kiritor:next-js-starto` ไว้รันครั้งแรกในโปรเจกต์
+Next.js เพื่อวางกฎกลาง (AGENTS.md + docs/conventions) ให้ AI และ skill อื่นเขียนโค้ดไปทางเดียวกัน
+มีทั้งแบบติดตั้งเป็น plugin และแบบไฟล์ `kiritor/next-js-starto.skill` ดูรายละเอียดและวิธีติดตั้งที่
+[`kiritor/README.md`](kiritor/README.md)
+
+```bash
+claude plugin marketplace add wara17/skill-for-dev
+```
+
+```bash
+claude plugin install kiritor@skill-for-dev
+```
+
 ## ไฟล์อื่นใน repo นี้
 
 - `codebase-summary-kt-springboot.skill` — สกิลสำหรับสแกน repo Kotlin/Spring Boot เพื่อสร้าง

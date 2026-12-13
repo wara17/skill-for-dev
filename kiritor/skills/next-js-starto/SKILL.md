@@ -1,0 +1,99 @@
+---
+name: next-js-starto
+description: "Set up or refresh one shared set of AI coding rules for a Next.js repo: reads the project, shows a Stack Decision table (UI library, data fetching, TanStack Query, Server Actions, auth/BFF, forms, validation, state), asks only what it cannot detect, then writes AGENTS.md, CLAUDE.md, Copilot pointer, docs/codebase/STRUCTURE.md and docs/conventions/*, plus optional starter code. Run once per project, and again when the stack changes. Use for requests like \"next-js-starto\", \"set up Next.js conventions\", \"วางกฎโปรเจกต์ Next\", \"เริ่มโปรเจกต์ next\", \"ทำ AGENTS.md\", \"refresh conventions\"."
+argument-hint: "[claude|copilot|both] [new|existing|refresh]"
+---
+
+# Next.js Starto
+
+Goal: after this skill runs, every later AI task in this repo (any skill, Claude or Copilot) reads the same short rules and writes code the same way.
+
+Talk to the user in their language. Write the rule files in English (clear for every AI tool), unless the user asks otherwise.
+
+Flow: **Scan → Decide (table) → Confirm → Write → Verify → Report.**
+Never edit or create project files before the user confirms the plan in step 3.
+
+`<skill>` below means this skill's directory (the folder holding this SKILL.md).
+
+## 0. Arguments and mode
+
+- Target: `claude`, `copilot` or `both`. **Default `both`; do not ask.** Content lives in AGENTS.md only, so both costs nothing.
+- Mode: detect it, do not ask.
+  - **new**: no package.json, or a fresh scaffold with no feature code.
+  - **existing**: real code, no `<!-- BEGIN:kiritor -->` block in AGENTS.md.
+  - **refresh**: AGENTS.md already has the kiritor block. Re-run the scan, show only what changed, keep user edits.
+
+## 1. Scan (read-only)
+
+Run the detector first, it is fast and never prints secret values:
+
+```bash
+node <skill>/scripts/detect-stack.mjs <project-root>
+```
+
+Then read what the script cannot judge: package.json, tsconfig, next.config.*, the folder tree (2 levels), 2–3 representative feature files, existing AGENTS.md / CLAUDE.md / .github/copilot-instructions.md / docs/codebase/* / docs/conventions/*.
+
+Version truth: if `node_modules/next/dist/docs/` exists, it holds the docs for the *installed* Next version. Read the relevant page there (fetching-data, mutating-data, caching, data-security, proxy) before stating any Next API rule. Your training data may be older than the project. Never invent versions, commands or libraries; mark unknowns `TODO`.
+
+Not App Router (Pages Router only): say so, write only the generic parts (structure, clean code, UI), and mark data-fetching rules `TODO: Pages Router`. Both routers: new code goes in `app/`; say so in the rules.
+
+## 2. Decide: show the Stack Decision table
+
+Build the table from `references/decision-matrix.md`. One row per topic. Columns: **Topic | Found | Recommended | Status**. Status icons:
+
+- ✅ keep what exists · ⚠️ problem, propose a change · ❓ user must choose · ➕ suggest adding · ➡️ hand off to another skill · ⏭️ not used
+
+Rules for the table:
+- Prefer what the project already uses. Only mark ⚠️ with a concrete reason (security, duplication, a pattern that breaks the chosen rules).
+- Mixed patterns (for example 12 files import `antd` directly, 3 use `@/ui`): show the counts and mark ❓. Never pick for the user.
+- Security findings from the scan (token in localStorage, secret-looking `NEXT_PUBLIC_` names, auth only in proxy) are always ⚠️ and always listed, even if the user did not ask.
+- UI: detect the library; load only the matching adapter from `references/ui/adapters/`. If none is detected on a new project, ask with the options in `references/ui/ui-core.md`. If the library has no adapter, use ui-core only and ask the user for 3–5 key rules.
+- Ant Design: also resolve **theme** (central theme file, recommended, no question needed) and **import policy** (flexible / strict; ❓ unless the code or AGENTS.md already shows it). See `references/ui/adapters/antd.md`.
+- Starter code: one row per item in `references/starter-code.md` (API client, query provider, UI provider, example feature, ESLint boundaries). Each is ➕ (create), ✅ (exists, document it) or ❓ (duplicates, choose one).
+
+Then ask **all** ❓ questions in one message, numbered, each with the recommended option first. Wait for answers.
+
+## 3. Confirm the plan
+
+Show: final table, the files to create, the files to change (with what changes), packages to install (if any), and anything marked TODO. Wait for an explicit yes. Installing packages always needs this yes.
+
+## 4. Write
+
+Read `references/output-files.md` for exact file contents and layout. Summary:
+
+| File | Content |
+|---|---|
+| `AGENTS.md` | Short core rules inside `<!-- BEGIN:kiritor -->…<!-- END:kiritor -->`. Keep every other block (for example Next's own `nextjs-agent-rules` block) untouched. |
+| `CLAUDE.md` | First line `@AGENTS.md`. Keep existing content below it. |
+| `.github/copilot-instructions.md` | 3-line pointer to AGENTS.md and docs/conventions. Skip if target is `claude`. |
+| `docs/codebase/STRUCTURE.md` | Folder tree + placement table (from `references/structure.md`). |
+| `docs/conventions/stack-decisions.md` | The final table, each decision's reason, date, Next version. |
+| `docs/conventions/data-fetching.md` | From `references/data-fetching.md`, trimmed to the chosen stack. |
+| `docs/conventions/auth-security.md` | From `references/auth-security.md`. |
+| `docs/conventions/ui.md` | ui-core + the chosen adapter only. Never include rules for a library the project does not use. |
+| `docs/conventions/clean-code.md` | From `references/clean-code.md`. |
+| Starter code | Only items the user approved, from `assets/templates/`, adapted to the project's alias, folders and libraries. |
+
+Rules while writing:
+- Never overwrite. For an existing file, merge; show conflicts and let the user pick.
+- Convention docs describe *this* project: remove sections for tools it does not use, replace example paths with real ones.
+- Point at real code: if a good existing feature exists, name it as the reference example instead of creating `features/_example`.
+- Keep AGENTS.md under ~80 lines. Details go to docs/conventions, linked from AGENTS.md.
+- In refresh mode, replace only content inside kiritor markers; leave user-written sections alone.
+
+## 5. Verify
+
+- Every path and command named in the written files exists (planned folders labelled "planned").
+- Run the project's existing type check, lint and build if starter code was added. Report failures honestly; fix only what this skill wrote.
+- Dry-run the rules: answer this test prompt using only the written files, and show the answer: *"Add a users page with a searchable table and a delete button. Which files go where, how is the list fetched, how is delete done?"* If the answer is vague, the rules are vague: fix them.
+
+## 6. Report
+
+Short: mode, final table, files created/changed, commands run and results, open TODOs, and next steps:
+- ➡️ rows (for example "run the login skill when the backend auth spec is ready").
+- "Uninstall older overlapping skills (nextjs-project-setup, nextjs-antd-setup) once you trust this one, so the AI does not pick two."
+- "Re-run `/kiritor:next-js-starto` after changing UI library, auth model or major Next version."
+
+## What this skill does not do
+
+Build feature pages, implement a login flow, migrate existing code to the new rules, or upgrade Next. It writes rules and optional starter code, and it lists migration candidates for the user to schedule.
