@@ -1,7 +1,7 @@
 ---
 name: skill-explainer
 description: "Read one or more skills (SKILL.md plus references, scripts, templates) and explain how to use them: what each does and does not do, prerequisites, inputs and defaults, every point where it stops to ask, ready-to-copy prompts, example output, gaps, and a prompt template to cover those gaps. Several skills: compares them, or, for skills that run one after another, explains the chain: order, files handed from one to the next, seams and one combined prompt. Read-only: never runs the target skills. Use for requests like \"explain skill X\", \"how do I use /kiritor:next-js-starto\", \"compare skill A and B\", \"explain A > B > C\", \"skill นี้ใช้ยังไง\", \"skill พวกนี้ต่อกันยังไง\", \"ขาดอะไรต้องพรอมต์เพิ่ม\"."
-argument-hint: "<skill> | <skill> <skill>... | <a> > <b> > <c> | chain <skill>... [parallel] [save]"
+argument-hint: "<skill> | <skill> <skill>... | <a> > <b> > <c> | chain <skill>... [parallel] [save] [html]"
 ---
 
 # Skill Explainer
@@ -11,7 +11,7 @@ Goal: after reading the guide this skill writes, the user can call the target sk
 Talk to the user in their language (Thai if they write Thai). Keep code, file names, commands and quoted skill text in their original form.
 
 Flow: **Locate → Inventory → Read → (Link) → Write guide → Self-check → (Save)**. Link runs only with more than one skill.
-This skill is read-only. Never run the target skill, its scripts against the user's project, or install anything. The only file it may write is the guide, and only with `save`.
+This skill is read-only. Never run the target skill, its scripts against the user's project, or install anything. The only files it may write are the guide (with `save`) and its HTML page (with `html`).
 
 `<skill>` below means this skill's directory (the folder holding this SKILL.md).
 
@@ -26,7 +26,7 @@ This skill is read-only. Never run the target skill, its scripts against the use
 
 If several skills are given and it is unclear whether they run together, use multi; when step 3b finds that they name each other or pass files, say so and offer the chain guide.
 
-Flags: `parallel` reads the skills with one subagent each (see step 3); `save` writes the guide (step 6).
+Flags: `parallel` reads the skills with one subagent each (see step 3); `save` writes the guide and `html` writes it as a web page (step 6).
 
 ## 1. Locate the target
 
@@ -115,7 +115,15 @@ Show the full guide in chat.
 
 With `save`: write it to `<target-skill-dir>/GUIDE.md` (several skills: `CHAIN-GUIDE.md` or `COMPARE-GUIDE.md` next to the first skill, named after the skills), or ask for another path if that folder is not in the current repo. Never overwrite an existing file without asking; if it exists, show the diff and ask. Remind the user to regenerate the guide when the skill changes.
 
-Without `save`: end with one line offering to save it.
+With `html`: turn the guide into one self-contained page (table of contents, tables, copy buttons, light and dark themes; no network):
+
+```bash
+node <skill>/scripts/guide-html.mjs <guide.md> [out.html]
+```
+
+It writes next to the markdown guide by default. Without `save`, write the markdown to a scratch file first and put the HTML where `save` would have put the guide, with `.html`. Exit code 2 means the HTML file exists: ask before rerunning with `--force`. Tell the user the full path so they can open it in a browser.
+
+Without `save` or `html`: end with one line offering both.
 
 ## What this skill does not do
 

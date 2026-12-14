@@ -117,6 +117,22 @@ copilot plugin marketplace add wara17/skill-for-dev && copilot plugin install ki
 
 ตัวอย่างคู่มือแบบต่อกัน: [examples/skill-explainer/dev-chain.CHAIN-GUIDE.md](examples/skill-explainer/dev-chain.CHAIN-GUIDE.md)
 
+### อ่านเป็นหน้าเว็บ (`html`)
+
+ใส่ `html` ต่อท้ายคำสั่ง แล้วจะได้ไฟล์ HTML ไฟล์เดียวไว้เปิดใน browser มีสารบัญด้านข้าง ตารางที่อ่านง่าย (แถวที่มี ⚠️ หรือ 🔴 จะมีสีเตือน) ปุ่ม Copy บนกล่องคำสั่งและพรอมต์ และสลับโหมดมืดตามเครื่อง เปิดได้แบบ offline และพิมพ์ออกมาได้
+
+```
+/kiritor:skill-explainer requirement-version-resolver > codebase-summary-kt-springboot > dev-workflow html
+```
+
+แปลงคู่มือ markdown ที่มีอยู่แล้วเป็น HTML เองก็ได้:
+
+```bash
+node kiritor/skills/skill-explainer/scripts/guide-html.mjs kiritor/examples/skill-explainer/dev-chain.CHAIN-GUIDE.md
+```
+
+ตัวอย่าง: [dev-chain.CHAIN-GUIDE.html](examples/skill-explainer/dev-chain.CHAIN-GUIDE.html) และ [next-js-starto.GUIDE.html](examples/skill-explainer/next-js-starto.GUIDE.html) (ดาวน์โหลดแล้วเปิดใน browser เพราะ GitHub จะแสดงเป็น source)
+
 สคริปต์ inventory รับหลายโฟลเดอร์ได้ แล้วพิมพ์ส่วน "Links between skills" ต่อท้าย (`--chain` = ใช้ลำดับตามที่ใส่):
 
 ```bash
