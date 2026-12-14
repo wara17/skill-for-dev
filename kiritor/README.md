@@ -25,7 +25,7 @@
 
 | ไฟล์ | หน้าที่ |
 |---|---|
-| `AGENTS.md` | กฎหลักแบบสั้น อยู่ใน block `<!-- BEGIN:kiritor -->` (block อื่น เช่นของ Next.js เองยังอยู่ครบ) |
+| `AGENTS.md` | กฎหลักแบบสั้น อยู่ใน block `<!-- BEGIN:kiritor -->` (block อื่น เช่นของ Next.js เองยังอยู่ครบ) block นี้ไม่เกิน 50 บรรทัด ทั้งไฟล์ไม่เกิน 100 บรรทัด รายละเอียดอยู่ใน `docs/conventions/` |
 | `CLAUDE.md` | มีแค่ `@AGENTS.md` |
 | `.github/copilot-instructions.md` | ชี้ไปที่ AGENTS.md |
 | `docs/codebase/STRUCTURE.md` | ไฟล์ไหนวางที่ไหน และ import ข้ามกันทางไหนได้บ้าง |
