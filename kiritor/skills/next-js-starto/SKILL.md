@@ -15,6 +15,11 @@ Never edit or create project files before the user confirms the plan in step 3.
 
 `<skill>` below means this skill's directory (the folder holding this SKILL.md).
 
+## Progress
+
+Stages: Scan, Decide, Confirm, Write, Verify, Report
+Before starting each stage, print one line on its own: `▶ [n/6] <stage>` (for example `▶ [1/6] Scan`). Keep it on its own line; the optional kiritor progress dashboard reads it. It does not change any step below.
+
 ## 0. Arguments and mode
 
 - Target: `claude`, `copilot` or `both`. **Default `both`; do not ask.** Content lives in AGENTS.md only, so both costs nothing.

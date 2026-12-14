@@ -86,6 +86,40 @@ mkdir -p .claude/skills && unzip kiritor/skill-explainer.skill -d .claude/skills
 - ต้องแตกทั้งโฟลเดอร์ เพราะ skill ใช้ไฟล์ใน `references/`, `scripts/` และ `assets/` ด้วย
 - ข้อเสีย: ไม่อัปเดตเอง ต้องแตกไฟล์ใหม่ทุกครั้งที่ skill เปลี่ยน
 
+## แดชบอร์ด progress
+
+มากับ plugin (วิธีที่ 1 และ 2) ไม่ต้องตั้งค่าอะไร หลังเปิด session ใหม่ เปิดหน้านี้ในเบราว์เซอร์แล้วปล่อยทิ้งไว้:
+
+```
+http://127.0.0.1:7777
+```
+
+ถ้าเปิดไม่ขึ้น ให้เช็คสถานะและเปิด server เอง:
+
+```bash
+node ~/.kiritor/progress.mjs status
+```
+
+```bash
+node ~/.kiritor/progress.mjs start
+```
+
+ปิดทั้งเครื่อง (skill ยังทำงานปกติ):
+
+```bash
+node ~/.kiritor/progress.mjs off
+```
+
+ปิดเฉพาะโปรเจกต์: ใส่ใน `.claude/settings.json` ของโปรเจกต์นั้น
+
+```json
+{ "env": { "KIRITOR_PROGRESS": "0" } }
+```
+
+- ใช้ได้กับ Claude Code ที่รันบนเครื่องคุณ (terminal หรือ desktop) ส่วน session บน cloud เครื่องคุณเปิด `localhost` ของ cloud ไม่ได้
+- ถ้าติดตั้งแบบไฟล์ `.skill` (วิธีที่ 3) จะไม่ได้ hook มาด้วย เห็นได้แค่บรรทัด `▶ [n/N]` ในแชท
+- รายละเอียดทั้งหมดอยู่ใน [README.md](README.md#แดชบอร์ด-progress)
+
 ## ปัญหาที่พบบ่อย
 
 | อาการ | วิธีแก้ |
@@ -94,3 +128,5 @@ mkdir -p .claude/skills && unzip kiritor/skill-explainer.skill -d .claude/skills
 | `marketplace add` fail | เครื่องยังไม่มีสิทธิ์อ่าน repo private ให้ login `gh auth login` หรือตั้งค่า git credential |
 | ได้ skill รุ่นเก่า | รัน `marketplace update` ก่อน แล้วค่อย `plugin update` |
 | มี skill ชื่อซ้ำกันทั้งใน `.claude/skills/` และใน plugin | ลบตัวใดตัวหนึ่งออก ไม่อย่างนั้น AI อาจเลือกผิดตัว |
+| แดชบอร์ดขึ้น "ขาดการเชื่อมต่อ" | server ปิดตัวเองเพราะว่างเกิน 30 นาที จะเปิดใหม่เองเมื่อคุณส่งข้อความถัดไป หรือสั่ง `node ~/.kiritor/progress.mjs start` |
+| การ์ดไม่มีไดอะแกรมขั้นตอน | skill นั้นไม่มีหัวข้อ `## Progress` แสดงได้แค่ timeline |

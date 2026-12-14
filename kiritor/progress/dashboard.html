@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kiritor progress</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e5e7eb;
+    --done:#16a34a; --done-bg:#dcfce7; --run:#2563eb; --run-bg:#dbeafe;
+    --wait:#d97706; --wait-bg:#fef3c7; --todo:#9ca3af; --todo-bg:#f3f4f6; --off:#b91c1c; --off-bg:#fee2e2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 "Noto Sans Thai","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:16px 28px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
+  header h1{font-size:18px;margin:0}
+  .live{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:2px 10px;border-radius:99px;background:var(--done-bg);color:var(--done)}
+  .live::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .live.lost{background:var(--off-bg);color:var(--off)}
+  .summary{display:flex;gap:8px;margin-left:auto}
+  .pill{font-size:12px;padding:4px 10px;border-radius:99px;font-weight:600;white-space:nowrap}
+  .pill.run{background:var(--run-bg);color:var(--run)} .pill.wait{background:var(--wait-bg);color:var(--wait)}
+  .pill.done{background:var(--done-bg);color:var(--done)} .pill.ended{background:var(--todo-bg);color:var(--muted)}
+  .controls{display:flex;gap:14px;align-items:center;font-size:13px}
+  .switch{display:inline-flex;gap:8px;align-items:center;cursor:pointer;user-select:none}
+  .switch input{appearance:none;width:38px;height:22px;border-radius:99px;background:#d1d5db;position:relative;cursor:pointer;margin:0;transition:.15s}
+  .switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+  .switch input:checked{background:var(--done)} .switch input:checked::after{left:19px}
+  label.check{display:inline-flex;gap:6px;align-items:center;cursor:pointer;color:var(--muted)}
+  .banner{margin:16px 28px 0;padding:10px 14px;border-radius:8px;background:var(--off-bg);color:var(--off);font-size:13px}
+  main{padding:20px 28px;display:grid;gap:16px}
+  .empty{color:var(--muted);text-align:center;padding:60px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+  .card.waiting{border-color:#f5c26b;box-shadow:0 0 0 3px #fef3c7}
+  .card.ended{opacity:.75}
+  .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:12px}
+  .head .skill{font-weight:700;font-size:16px}
+  .head .meta{color:var(--muted);font-size:12px}
+  .head .right{margin-left:auto;display:flex;gap:10px;align-items:center}
+  .elapsed{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+  button.x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;padding:2px 4px}
+  button.x:hover{color:var(--ink)}
+  .flow{display:flex;align-items:stretch;margin:2px 0 12px;overflow-x:auto}
+  .step{flex:1;min-width:92px;border-radius:10px;padding:9px 12px;background:var(--todo-bg);color:var(--todo)}
+  .step .n{font-size:11px;font-weight:700;letter-spacing:.03em}
+  .step .t{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .step .d{font-size:11px;margin-top:2px;font-variant-numeric:tabular-nums}
+  .step.done{background:var(--done-bg);color:var(--done)} .step.run{background:var(--run);color:#fff} .step.wait{background:var(--wait);color:#fff}
+  .arrow{flex:none;width:20px;display:flex;align-items:center;justify-content:center;color:#c5c9d1}
+  .now{display:flex;gap:10px;background:#f9fafb;border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-bottom:12px}
+  .now b{white-space:nowrap} .now.wait{background:#fffbeb;border-color:#fcd34d}
+  .unknown{color:var(--muted);font-size:12.5px;background:var(--todo-bg);border-radius:8px;padding:8px 12px;margin-bottom:12px}
+  .grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+  @media (max-width:760px){.grid{grid-template-columns:1fr}}
+  h3{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}
+  ul.tl{list-style:none;margin:0;padding:0;font-size:12.5px;max-height:220px;overflow:auto}
+  ul.tl li{display:flex;gap:10px;padding:3px 0;border-bottom:1px dashed #eef0f3}
+  ul.tl .tm{color:var(--muted);font-variant-numeric:tabular-nums;width:40px;flex:none}
+  ul.tl .k{width:48px;flex:none;font-weight:600}
+  ul.tl .v{min-width:0;overflow-wrap:anywhere}
+  .k.cmd{color:#7c3aed}.k.write{color:var(--run)}.k.read,.k.tool,.k.prompt{color:var(--muted)}.k.ask{color:var(--wait)}.k.stage,.k.skill{color:var(--done)}
+  .bad{color:var(--off)} .ok{color:var(--done)}
+  code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f4f6;padding:0 4px;border-radius:4px}
+  ul.files{font-size:12.5px;margin:0;padding-left:16px;max-height:220px;overflow:auto}
+  .note{font-size:12px;color:var(--muted);margin:0}
+  details.old{padding:0 28px 8px} details.old summary{cursor:pointer;color:var(--muted);margin-bottom:10px}
+  details.old .list{display:grid;gap:16px}
+  footer{padding:4px 28px 24px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>kiritor · progress</h1>
+  <span id="live" class="live">live</span>
+  <div class="summary" id="summary"></div>
+  <div class="controls">
+    <label class="check"><input type="checkbox" id="onlySkills"> เฉพาะงานที่รัน skill</label>
+    <label class="switch" title="ปิดแล้ว hook จะไม่บันทึกอะไร (ไม่กระทบ skill)"><input type="checkbox" id="enabled"><span id="enabledText">เปิด</span></label>
+  </div>
+</header>
+<div id="banner"></div>
+<main id="active"></main>
+<details class="old" id="oldWrap"><summary id="oldTitle"></summary><div class="list" id="old"></div></details>
+<footer>อัปเดตจาก hook ของ Claude Code / Copilot · แดชบอร์ดนี้ใช้ token ของ AI 0 · ข้อมูลเก็บที่ ~/.kiritor/progress (ลบเองเมื่อเกิน 7 วัน)</footer>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const ACTIVE_MS = 6 * 3600e3;
+let state = { enabled: true, sessions: [], now: Date.now() };
+let skew = 0;
+
+const onlySkills = $("onlySkills");
+onlySkills.checked = localStorage.getItem("kiritor.onlySkills") !== "0";
+onlySkills.onchange = () => { localStorage.setItem("kiritor.onlySkills", onlySkills.checked ? "1" : "0"); render(); };
+
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e[k] = v; else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return e;
+}
+const now = () => Date.now() + skew;
+const dur = (ms) => {
+  if (ms == null || ms < 0) return "-";
+  const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`;
+};
+const clock = (t) => new Date(t).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+const short = (p) => String(p || "").replace(/^.*\/(?=[^/]+\/[^/]+$)/, "…/");
+
+async function post(path, body) {
+  await fetch(path, { method: "POST", headers: { "content-type": "application/json", "x-kiritor": "1" }, body: JSON.stringify(body) });
+}
+$("enabled").onchange = (e) => post("/api/toggle", { enabled: e.target.checked });
+
+function isActive(s) { return s.status !== "ended" && now() - s.updatedAt < ACTIVE_MS; }
+
+function stepsView(s) {
+  const nodes = [];
+  s.stages.forEach((st, i) => {
+    let cls = "", tag = String(st.n), d = "-";
+    if (st.n < s.current || (st.endedAt && st.n !== s.current)) { cls = "done"; tag += " · ✔"; d = dur((st.endedAt ?? now()) - (st.startedAt ?? st.endedAt)); }
+    else if (st.n === s.current) {
+      cls = s.status === "waiting" ? "wait" : s.status === "ended" ? "done" : "run";
+      tag += s.status === "waiting" ? " · รอคุณ" : s.status === "ended" ? " · ✔" : " · กำลังทำ";
+      d = dur((s.status === "running" ? now() : s.updatedAt) - (st.startedAt ?? s.updatedAt));
+    }
+    if (i) nodes.push(el("div", { class: "arrow" }, "›"));
+    nodes.push(el("div", { class: `step ${cls}`, title: st.name || "" }, el("div", { class: "n" }, tag), el("div", { class: "t" }, st.name || "?"), el("div", { class: "d" }, d)));
+  });
+  return el("div", { class: "flow" }, nodes);
+}
+
+function eventView(e) {
+  const v = el("span", { class: "v" });
+  if (e.k === "cmd" || e.k === "write" || e.k === "read") v.append(el("code", {}, e.text));
+  else v.append(e.text);
+  if (e.ok === true) v.append(el("span", { class: "ok" }, " ✔"));
+  if (e.ok === false) v.append(el("span", { class: "bad" }, " ✖"));
+  return el("li", {}, el("span", { class: "tm" }, clock(e.at)), el("span", { class: `k ${e.k}` }, e.k), v);
+}
+
+function card(s) {
+  const status = s.status;
+  const pill = status === "waiting" ? el("span", { class: "pill wait" }, `⏸ รอคุณ ${dur(now() - (s.waiting?.since ?? s.updatedAt))}`)
+    : status === "ended" ? el("span", { class: "pill ended" }, "จบแล้ว")
+    : el("span", { class: "pill run" }, "● กำลังทำ");
+  const head = el("div", { class: "head" },
+    el("span", { class: "skill" }, s.skill || "(ไม่ได้ใช้ skill)"),
+    el("span", { class: "meta" }, `${s.cwd ? short(s.cwd) : ""} · session ${String(s.id).slice(0, 6)}`),
+    el("div", { class: "right" }, pill, el("span", { class: "elapsed" }, `⏱ ${dur((status === "running" ? now() : s.updatedAt) - s.startedAt)}`),
+      el("button", { class: "x", title: "ลบการ์ดนี้", onclick: () => post("/api/dismiss", { id: s.id }) }, "×")));
+
+  const body = [head];
+  if (s.stages?.length) body.push(stepsView(s));
+  else if (s.skill) body.push(el("div", { class: "unknown" }, "ℹ️ skill นี้ยังไม่ได้พิมพ์ marker ", el("code", {}, "▶ [n/N]"), " จึงไม่รู้ชื่อขั้น แสดงเฉพาะสิ่งที่ hook เห็น"));
+
+  const cur = s.stages?.[s.current - 1];
+  if (status === "waiting") body.push(el("div", { class: "now wait" }, el("b", {}, "⏸ รอคุณ:"), el("span", {}, s.waiting?.reason || "AI จบ turn แล้ว รอข้อความจากคุณ")));
+  else if (status === "running") body.push(el("div", { class: "now" }, el("b", {}, "● ตอนนี้:"), el("span", {}, cur ? `ขั้น ${cur.n}/${s.total} ${cur.name ?? ""}` : (s.events?.[0]?.text ?? "กำลังทำงาน"))));
+
+  const files = s.files?.length ? el("ul", { class: "files" }, s.files.map((f) => el("li", {}, el("code", {}, short(f))))) : el("p", { class: "note" }, "ยังไม่มี");
+  body.push(el("div", { class: "grid" },
+    el("div", {}, el("h3", {}, "Timeline"), el("ul", { class: "tl" }, [...(s.events ?? [])].sort((a, b) => b.at - a.at).slice(0, 60).map(eventView))),
+    el("div", {}, el("h3", {}, `ไฟล์ที่แก้ (${s.files?.length ?? 0})`), files)));
+  return el("section", { class: `card ${status === "waiting" ? "waiting" : ""} ${status === "ended" ? "ended" : ""}` }, body);
+}
+
+function render() {
+  $("enabled").checked = state.enabled;
+  $("enabledText").textContent = state.enabled ? "เปิด" : "ปิด";
+  $("banner").replaceChildren(state.enabled ? "" : el("div", { class: "banner" }, "ปิดอยู่: hook จะไม่บันทึกอะไรจนกว่าจะเปิดสวิตช์ (skill ยังทำงานปกติ)"));
+  const list = state.sessions.filter((s) => !onlySkills.checked || s.skill);
+  const active = list.filter(isActive);
+  const old = list.filter((s) => !isActive(s));
+  const order = { waiting: 0, running: 1 };
+  active.sort((a, b) => (order[a.status] ?? 2) - (order[b.status] ?? 2) || b.updatedAt - a.updatedAt);
+  const wait = active.filter((s) => s.status === "waiting").length;
+  const run = active.filter((s) => s.status === "running").length;
+  $("summary").replaceChildren(el("span", { class: "pill wait" }, `⏸ รอคุณ ${wait}`), el("span", { class: "pill run" }, `● กำลังทำ ${run}`), el("span", { class: "pill done" }, `จบ/เก่า ${old.length}`));
+  $("active").replaceChildren(...(active.length ? active.map(card) : [el("div", { class: "empty" }, "ยังไม่มีงานที่กำลังทำ รัน skill ใน Claude Code หรือ Copilot แล้วการ์ดจะขึ้นเอง")]));
+  $("oldTitle").textContent = `งานที่จบแล้วหรือเงียบเกิน 6 ชั่วโมง (${old.length})`;
+  $("old").replaceChildren(...old.slice(0, 30).map(card));
+  $("oldWrap").hidden = old.length === 0;
+  document.title = wait ? `(${wait}) รอคุณ · kiritor` : "kiritor progress";
+}
+
+function connect() {
+  const es = new EventSource("/events");
+  es.onmessage = (m) => { state = JSON.parse(m.data); skew = state.now - Date.now(); $("live").className = "live"; $("live").textContent = "live"; render(); };
+  es.onerror = () => { $("live").className = "live lost"; $("live").textContent = "ขาดการเชื่อมต่อ (server หยุด?)"; };
+}
+setInterval(render, 1000);
+connect();
+</script>
+</body>
+</html>

@@ -103,6 +103,23 @@ mkdir -p .github/skills && unzip kiritor/skill-explainer.skill -d .github/skills
 - **`next-js-starto` เขียนไฟล์ให้ Copilot ด้วย:** ไฟล์กฎที่สร้าง (`AGENTS.md` และ `.github/copilot-instructions.md`) Copilot อ่านเองทุกครั้งหลังจากนี้ ถ้าใช้แค่ Copilot ให้สั่ง `/kiritor:next-js-starto copilot` จะไม่สร้าง CLAUDE.md
 - **ความเข้ากันได้:** Copilot รองรับรูปแบบ plugin ของ Claude ก็จริง แต่บางส่วน (เช่น hooks) อาจไม่ทำงานในทุก client ส่วน kiritor มีแค่ skill จึงไม่กระทบ
 
+## แดชบอร์ด progress กับ Copilot
+
+plugin kiritor มี hook (`hooks/hooks.json`) ที่บันทึกความคืบหน้าให้หน้าเว็บ `http://127.0.0.1:7777` ดูรายละเอียดใน [README.md](README.md#แดชบอร์ด-progress)
+
+| ใช้ที่ไหน | ผล |
+|---|---|
+| Copilot CLI | โหลด hook จาก plugin ให้เอง ไม่ต้องตั้งค่า แต่ยังไม่ได้ทดสอบบนเครื่องจริง |
+| VS Code Copilot | VS Code รองรับ hook ใน plugin แต่ยังไม่ได้ทดสอบ ที่แน่นอนคือเห็นบรรทัด `▶ [n/N]` ในแชท |
+| copy skill เข้า `.github/skills/` | ไม่ได้ hook มาด้วย เห็นแค่บรรทัด `▶ [n/N]` ในแชท |
+
+ข้อจำกัดใน Copilot CLI (จากเอกสาร hook ของ GitHub):
+- **ชื่อขั้นอัปเดตตอนจบ turn:** Copilot ส่ง path ของ transcript มาเฉพาะตอน AI จบ turn ชื่อขั้นในไดอะแกรมจึงอัปเดตตอนนั้น ส่วนคำสั่งที่รัน ไฟล์ที่แก้ และสถานะ "รอคุณ" อัปเดตทันที
+- **รูปแบบ transcript:** ตัวอ่านเขียนให้รองรับรูปแบบทั่วไปไว้แล้ว แต่ถ้ารูปแบบของ Copilot ต่างออกไป ไดอะแกรมจะว่าง (timeline ยังขึ้น) ถ้าเจอแบบนี้ บอกได้เลย จะเพิ่มตัวอ่านให้
+- **ถ้าเปิด sandbox ของ Copilot:** hook อาจเขียนไฟล์หรือเปิด server ไม่ได้ ให้เปิด server เองด้วย `node ~/.kiritor/progress.mjs start` ถ้ายังไม่ขึ้นข้อมูลก็ใช้ได้แค่บรรทัด `▶` ในแชท ไม่ว่ากรณีไหน skill ยังทำงานปกติ
+
+ปิด: `node ~/.kiritor/progress.mjs off` หรือตั้ง `KIRITOR_PROGRESS=0`
+
 ## อ้างอิง
 
 - Copilot CLI: [Finding and installing plugins](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/plugins-finding-installing), [CLI plugin reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference)

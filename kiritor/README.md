@@ -1,11 +1,13 @@
 # kiritor
 
-ชุดเครื่องมือสำหรับงาน dev รวม skill หลายตัวไว้ใน plugin เดียว ติดตั้งครั้งเดียวได้ทุกตัว เรียกด้วย `/kiritor:<ชื่อ skill>`
+ชุดเครื่องมือสำหรับงาน dev รวม skill หลายตัวไว้ใน plugin เดียว (กฎสำหรับ AI ที่จะเพิ่ม skill อยู่ใน [`AGENTS.md`](../AGENTS.md) ที่ root ของ repo) ติดตั้งครั้งเดียวได้ทุกตัว เรียกด้วย `/kiritor:<ชื่อ skill>`
 
 | skill | ทำอะไร |
 |---|---|
 | `next-js-starto` | วางกฎกลางให้ AI ในโปรเจกต์ Next.js (ดูหัวข้อถัดไป) |
 | `skill-explainer` | อ่าน skill อื่นแล้วเขียนคู่มือ: วิธีเรียก, สิ่งที่จะถาม, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ และ template พรอมต์เสริม (ดู [`skill-explainer`](#kiritorskill-explainer)) |
+
+นอกจาก skill แล้ว plugin นี้มี **แดชบอร์ดติดตามความคืบหน้า** ที่ทำงานเองหลังติดตั้ง ดู [แดชบอร์ด progress](#แดชบอร์ด-progress)
 
 จะเพิ่ม skill ใหม่ ดู [เพิ่ม skill ใหม่ใน kiritor](#เพิ่ม-skill-ใหม่ใน-kiritor)
 
@@ -111,15 +113,55 @@ copilot plugin marketplace add wara17/skill-for-dev && copilot plugin install ki
 cd kiritor/skills && rm -f ../skill-explainer.skill && zip -r -X ../skill-explainer.skill skill-explainer
 ```
 
+## แดชบอร์ด progress
+
+หน้าเว็บบนเครื่องคุณ (`http://127.0.0.1:7777`) บอกว่า AI ทำถึงขั้นไหนแล้ว ขั้นไหนรอคุณตอบ รันคำสั่งอะไร และแก้ไฟล์ไหน แยกการ์ดต่อ session ไม่ต้องรอดูแชทอย่างเดียว
+
+**ไม่ต้องเรียกใช้:** ติดตั้ง plugin แล้ว hook ใน `hooks/hooks.json` ทำงานเองทุก session และเปิด server ให้เองแบบ background ตอนเริ่ม session คุณแค่เปิดหน้าเว็บ
+
+| ส่วน | หน้าที่ | token |
+|---|---|---|
+| `progress/hook.mjs` | บันทึกเหตุการณ์ลง `~/.kiritor/progress/<session>.json` | 0 (รันนอก AI) |
+| `progress/dashboard.mjs` + `dashboard.html` | server เล็กๆ ที่ `127.0.0.1` เท่านั้น ส่งข้อมูลให้หน้าเว็บทันทีที่มีอะไรเปลี่ยน ปิดตัวเองเมื่อไม่มีข้อมูลใหม่และไม่มีใครเปิดหน้าเว็บ 30 นาที | 0 |
+| หัวข้อ `## Progress` ใน SKILL.md | ให้ skill พิมพ์ `▶ [n/N] <ขั้น>` เป็นบรรทัดเดียวก่อนเริ่มแต่ละขั้น หน้าเว็บจึงวาดไดอะแกรมขั้นตอนได้ | ประมาณ 10 ต่อขั้น |
+
+**เปิด/ปิด** (ไม่ผ่าน AI จึงไม่เสีย token):
+
+| วิธี | ปิดแค่ไหน |
+|---|---|
+| สวิตช์มุมขวาบนของหน้าเว็บ | ทั้งเครื่อง |
+| `node ~/.kiritor/progress.mjs off` / `on` / `status` / `start` / `stop` | ทั้งเครื่อง |
+| `"env": { "KIRITOR_PROGRESS": "0" }` ใน `.claude/settings.json` ของโปรเจกต์ | เฉพาะโปรเจกต์นั้น |
+| `KIRITOR_PROGRESS=0 claude` | เฉพาะครั้งนั้น |
+
+ตัวแปรอื่น: `KIRITOR_PORT` (port ตั้งต้น 7777 ถ้าไม่ว่างจะขยับไปตัวถัดไป), `KIRITOR_HOME` (ที่เก็บข้อมูล ตั้งต้น `~/.kiritor`), `KIRITOR_PROGRESS_SERVER=0` (บันทึกอย่างเดียว ไม่เปิด server)
+
+**ไม่กระทบการทำงานของ skill:**
+- ใช้แค่ hook ที่รันหลังเหตุการณ์ ไม่ใช้ `PreToolUse` ซึ่งบล็อก tool ได้
+- hook ไม่พิมพ์อะไรออกมาเลย เพราะ output ของบาง event จะเข้า context ของ AI
+- จบด้วย exit 0 เสมอ (`|| true`) และหยุดเองภายใน 1.5 วินาที
+- test ตรวจทุกข้อนี้ รวมกรณี input พังและกรณีเขียนไฟล์ไม่ได้
+
+**ความเป็นส่วนตัว:**
+- เก็บชื่อคำสั่งและ path ของไฟล์ ไม่เก็บเนื้อหาไฟล์ output ของคำสั่ง หรือข้อความที่คุณพิมพ์ (เก็บเฉพาะ `/ชื่อ-skill`)
+- ค่าที่หน้าตาเหมือน token หรือ password ถูกแทนด้วย `***`
+- server รับเฉพาะ `127.0.0.1` และสวิตช์กับปุ่มลบรับคำสั่งเฉพาะจากหน้าเว็บของตัวเอง
+- ลบข้อมูลเก่ากว่า 7 วันเอง
+
+**skill ที่ไม่มี `## Progress`** (เช่น skill นอก kiritor) ยังขึ้นเป็นการ์ดแบบ timeline ถ้าอยากได้ไดอะแกรม ให้เพิ่มหัวข้อนี้ใน SKILL.md ของ skill นั้น ไม่ต้องเชื่อมอะไรกับ kiritor
+
+Copilot: ดูข้อจำกัดใน [README-copilot.md](README-copilot.md#แดชบอร์ด-progress-กับ-copilot)
+
 ## เพิ่ม skill ใหม่ใน kiritor
 
-1. สร้างโฟลเดอร์ `kiritor/skills/<ชื่อ>/` ที่มี `SKILL.md` (frontmatter ต้องมี `name` ที่ตรงกับชื่อโฟลเดอร์ ใช้ได้แค่ตัวเล็ก ตัวเลข และ `-` ไม่อย่างนั้น Copilot จะไม่โหลด skill และต้องมี `description` ถ้ารับ argument ให้ใส่ `argument-hint` ด้วย) ส่วน `references/`, `scripts/` และ `assets/` ใส่ตามที่ต้องใช้
-2. ไฟล์ทุกไฟล์ในโฟลเดอร์ต้องมี markdown อ้างถึง test `tests/kiritor/skill-inventory.test.mjs` จะตรวจ skill ทุกตัวใน `kiritor/skills/` เอง และจะ fail ถ้าเจอลิงก์เสีย (broken) หรือไฟล์ที่ไม่มีใครอ้างถึง (unlinked)
-3. ถ้ามี script ให้เขียน test ไว้ที่ `tests/kiritor/<script>.test.mjs` แล้วรักษา coverage ไว้ที่ 95% ขึ้นไป
-4. เพิ่มแถวในตารางด้านบนสุดของไฟล์นี้ เพิ่มหัวข้อ `/kiritor:<ชื่อ>` ของ skill และเพิ่มคำสั่งแตกไฟล์ `.skill` ใน [README-claude.md](README-claude.md) กับ [README-copilot.md](README-copilot.md)
-5. แก้ `description` ใน `kiritor/.claude-plugin/plugin.json` และ `.claude-plugin/marketplace.json` แล้วขึ้น `version`
-6. ลอง `/kiritor:skill-explainer <ชื่อ>` แล้วดูหัวข้อ "ช่องโหว่" ว่ามีอะไรที่ควรเติมลงใน SKILL.md
-7. สร้างไฟล์ `.skill` ใหม่ทุกตัว แล้วตรวจ plugin:
+1. copy [`templates/SKILL.template.md`](templates/SKILL.template.md) ไปเป็น `kiritor/skills/<ชื่อ>/SKILL.md` แล้วแก้ (frontmatter ต้องมี `name` ที่ตรงกับชื่อโฟลเดอร์ ใช้ได้แค่ตัวเล็ก ตัวเลข และ `-` ไม่อย่างนั้น Copilot จะไม่โหลด skill และต้องมี `description` ถ้ารับ argument ให้ใส่ `argument-hint` ด้วย) ส่วน `references/`, `scripts/` และ `assets/` ใส่ตามที่ต้องใช้
+2. คงหัวข้อ `## Progress` ไว้ ใส่รายชื่อขั้นจริงหลัง `Stages:` และให้เลขใน `▶ [n/N]` ตรงกับจำนวนขั้น (test `tests/kiritor/progress.test.mjs` fail ถ้าไม่มีหรือไม่ตรง)
+3. ไฟล์ทุกไฟล์ในโฟลเดอร์ต้องมี markdown อ้างถึง test `tests/kiritor/skill-inventory.test.mjs` จะตรวจ skill ทุกตัวใน `kiritor/skills/` เอง และจะ fail ถ้าเจอลิงก์เสีย (broken) หรือไฟล์ที่ไม่มีใครอ้างถึง (unlinked)
+4. ถ้ามี script ให้เขียน test ไว้ที่ `tests/kiritor/<script>.test.mjs` แล้วรักษา coverage ไว้ที่ 95% ขึ้นไป
+5. เพิ่มแถวในตารางด้านบนสุดของไฟล์นี้ เพิ่มหัวข้อ `/kiritor:<ชื่อ>` ของ skill และเพิ่มคำสั่งแตกไฟล์ `.skill` ใน [README-claude.md](README-claude.md) กับ [README-copilot.md](README-copilot.md)
+6. แก้ `description` ใน `kiritor/.claude-plugin/plugin.json` และ `.claude-plugin/marketplace.json` แล้วขึ้น `version`
+7. ลอง `/kiritor:skill-explainer <ชื่อ>` แล้วดูหัวข้อ "ช่องโหว่" ว่ามีอะไรที่ควรเติมลงใน SKILL.md
+8. สร้างไฟล์ `.skill` ใหม่ทุกตัว แล้วตรวจ plugin:
 
 ```bash
 cd kiritor/skills && for s in */; do s=${s%/}; rm -f ../$s.skill; zip -q -r -X ../$s.skill $s; done

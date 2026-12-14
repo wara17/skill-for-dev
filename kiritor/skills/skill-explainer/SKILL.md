@@ -15,6 +15,11 @@ This skill is read-only. Never run the target skill, its scripts against the use
 
 `<skill>` below means this skill's directory (the folder holding this SKILL.md).
 
+## Progress
+
+Stages: Locate, Inventory, Read, Write guide, Self-check, Show
+Before starting each stage, print one line on its own: `▶ [n/6] <stage>` (for example `▶ [1/6] Locate`). Keep it on its own line; the optional kiritor progress dashboard reads it. It does not change any step below.
+
 ## 1. Locate the target
 
 The argument is a skill name (`next-js-starto`, `kiritor:next-js-starto`) or a path to a folder or SKILL.md.

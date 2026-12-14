@@ -8,7 +8,7 @@
     {
       "name": "kiritor",
       "source": "./kiritor",
-      "description": "Kiritor dev toolkit: next-js-starto (Next.js rules and conventions), skill-explainer (usage guide for any skill), and more to come."
+      "description": "Kiritor dev toolkit: next-js-starto (Next.js rules and conventions), skill-explainer (usage guide for any skill), a local progress dashboard, and more to come."
     }
   ]
 }
