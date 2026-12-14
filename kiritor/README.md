@@ -5,7 +5,7 @@
 | skill | ทำอะไร |
 |---|---|
 | `next-js-starto` | วางกฎกลางให้ AI ในโปรเจกต์ Next.js (ดูหัวข้อถัดไป) |
-| `skill-explainer` | อ่าน skill อื่นแล้วเขียนคู่มือ: วิธีเรียก, สิ่งที่จะถาม, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ และ template พรอมต์เสริม (ดู [`skill-explainer`](#kiritorskill-explainer)) |
+| `skill-explainer` | อ่าน skill อื่น (ตัวเดียว, หลายตัวเพื่อเทียบกัน หรือหลายตัวที่ทำงานต่อกัน) แล้วเขียนคู่มือ: วิธีเรียก, สิ่งที่จะถาม, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ และ template พรอมต์เสริม (ดู [`skill-explainer`](#kiritorskill-explainer)) |
 
 จะเพิ่ม skill ใหม่ ดู [เพิ่ม skill ใหม่ใน kiritor](#เพิ่ม-skill-ใหม่ใน-kiritor)
 
@@ -101,9 +101,27 @@ copilot plugin marketplace add wara17/skill-for-dev && copilot plugin install ki
 
 คู่มือที่ได้มี 11 หัวข้อ: สรุปว่าทำ/ไม่ทำอะไร, ใช้เมื่อไหร่, สิ่งที่ต้องเตรียมก่อนรัน, argument และค่า default, จุดที่ skill จะหยุดถาม, ขั้นตอน, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ (พร้อมพรอมต์เสริมทีละข้อ), template พรอมต์เสริม และไฟล์ที่ใช้เป็นแหล่งอ้างอิง ถ้าใส่ `save` จะบันทึกเป็น `GUIDE.md` ไว้ในโฟลเดอร์ของ skill เป้าหมาย
 
-`scripts/skill-inventory.mjs` ลิสต์ไฟล์ทั้งหมดของ skill พร้อมจำนวนบรรทัด และตรวจลิงก์: ไฟล์ที่ markdown อ้างถึงแต่ไม่มีอยู่จริง (broken) และไฟล์ที่ไม่มี markdown ไหนอ้างถึง (unlinked) มี test 11 ตัวที่ `tests/kiritor/skill-inventory.test.mjs` และ test ตัวหนึ่งในนั้นตรวจว่า skill ทุกตัวใน kiritor ไม่มีลิงก์เสีย
+`scripts/skill-inventory.mjs` ลิสต์ไฟล์ทั้งหมดของ skill พร้อมจำนวนบรรทัด และตรวจลิงก์: ไฟล์ที่ markdown อ้างถึงแต่ไม่มีอยู่จริง (broken) และไฟล์ที่ไม่มี markdown ไหนอ้างถึง (unlinked) และเดาไฟล์ในโปรเจกต์ที่ skill อ่านหรือเขียน มี test 20 ตัวที่ `tests/kiritor/skill-inventory.test.mjs` และ test ตัวหนึ่งในนั้นตรวจว่า skill ทุกตัวใน kiritor ไม่มีลิงก์เสีย
 
 ตัวอย่างผลลัพธ์จริงเมื่อรันกับ `next-js-starto`: [examples/skill-explainer/next-js-starto.GUIDE.md](examples/skill-explainer/next-js-starto.GUIDE.md)
+
+### อธิบายหลาย skill พร้อมกัน
+
+| เขียนแบบนี้ | ได้อะไร |
+|---|---|
+| `/kiritor:skill-explainer dev-workflow dev-workflow-th` | **เทียบกัน**: ควรใช้ตัวไหนในกรณีไหน, ตารางเทียบ, ส่วนที่ซ้ำกัน, ปัญหาถ้าติดตั้งพร้อมกัน และคู่มือย่อของแต่ละตัว |
+| `/kiritor:skill-explainer requirement-version-resolver > codebase-summary-kt-springboot > dev-workflow` | **ต่อกันตามลำดับที่เขียน**: แผนภาพการทำงาน, ไฟล์ที่ส่งต่อกัน (ใครเขียน ใครอ่าน path ตรงกันไหม), จุดที่หยุดถามตลอดสาย, รอยต่อที่ต้องระวัง, พรอมต์รวมตัวเดียว และคู่มือย่อของแต่ละตัว |
+| `/kiritor:skill-explainer chain dev-workflow codebase-summary-kt-springboot requirement-version-resolver` | เหมือนแบบบน แต่ให้ skill หาลำดับเอง จากไฟล์ที่แต่ละตัวเขียนและอ่าน และจากการที่ skill หนึ่งเรียกอีกตัว แล้วบอกว่าลำดับมาจากไหน |
+
+ปกติจะอ่านทีละตัวใน session เดียว ถ้าใส่ `parallel` จะให้ subagent อ่านตัวละตัวพร้อมกัน ซึ่งเร็วขึ้นแต่ใช้ token มากขึ้น
+
+ตัวอย่างคู่มือแบบต่อกัน: [examples/skill-explainer/dev-chain.CHAIN-GUIDE.md](examples/skill-explainer/dev-chain.CHAIN-GUIDE.md)
+
+สคริปต์ inventory รับหลายโฟลเดอร์ได้ แล้วพิมพ์ส่วน "Links between skills" ต่อท้าย (`--chain` = ใช้ลำดับตามที่ใส่):
+
+```bash
+node kiritor/skills/skill-explainer/scripts/skill-inventory.mjs <skill-a> <skill-b> <skill-c> --chain
+```
 
 สร้างไฟล์ `.skill` ใหม่หลังแก้ skill:
 
