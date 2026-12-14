@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คู่มือใช้งาน /kiritor:next-js-starto</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--text:#1f2328;--muted:#5f6670;--line:#e4e4e0;--accent:#4f46e5;--accent-soft:#eef0ff;--code:#f1f1ee;--warn:#fff7e6;--warn-line:#f0c36d;--pre:#16181d;--pre-text:#e6e6e6}
+@media (prefers-color-scheme:dark){:root{--bg:#121316;--card:#1a1c20;--text:#e6e6e3;--muted:#9aa0a8;--line:#2c2f35;--accent:#8b85ff;--accent-soft:#25244a;--code:#25272c;--warn:#2e2614;--warn-line:#8a6a2a;--pre:#0d0e11;--pre-text:#e6e6e6}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans Thai","Sarabun","Leelawadee UI",Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:32px;max-width:1240px;margin:0 auto;padding:32px 24px 80px}
+nav{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto;font-size:14px}
+nav .label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px 12px}
+nav a{display:block;padding:6px 12px;border-radius:8px;color:var(--muted);text-decoration:none;line-height:1.4;border-left:2px solid transparent}
+nav a:hover{background:var(--card);color:var(--text)}
+nav a.active{color:var(--accent);background:var(--accent-soft);border-left-color:var(--accent);font-weight:600}
+main{min-width:0}
+header.hero{padding:8px 4px 20px}
+h1{font-size:30px;line-height:1.3;margin:0 0 12px;letter-spacing:-.01em}
+h1 code{font-size:.85em}
+.hero blockquote{margin:0;padding:12px 16px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;color:var(--text);font-size:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 28px 20px;margin:0 0 18px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+h2{font-size:21px;margin:18px 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+h3{font-size:17px;margin:22px 0 8px}
+h4,h5,h6{font-size:15px;margin:18px 0 6px}
+p{margin:10px 0}
+a{color:var(--accent)}
+code{font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:.12em .4em;border-radius:5px;word-break:break-word}
+pre{position:relative;background:var(--pre);color:var(--pre-text);border-radius:10px;padding:16px 18px;overflow:auto;margin:12px 0}
+pre code{background:none;padding:0;color:inherit;font-size:13px;white-space:pre;word-break:normal}
+pre[data-lang]::before{content:attr(data-lang);position:absolute;top:6px;left:12px;font:11px ui-monospace,monospace;color:#8b8f98;text-transform:uppercase}
+pre[data-lang]{padding-top:28px}
+.copy{position:absolute;top:8px;right:8px;border:1px solid #3a3d44;background:#23262c;color:#cfd2d8;border-radius:6px;font:12px inherit;padding:3px 10px;cursor:pointer;opacity:.75}
+.copy:hover{opacity:1}
+.table{overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--code);font-weight:600;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:nth-child(even){background:color-mix(in srgb,var(--code) 40%,transparent)}
+tr.warn td{background:var(--warn)}
+tr.warn td:first-child{box-shadow:inset 3px 0 0 var(--warn-line)}
+ul,ol{padding-left:24px;margin:8px 0}
+li{margin:4px 0}
+li.task{list-style:none;margin-left:-22px}
+li.task input{margin-right:6px;transform:translateY(1px)}
+blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid var(--line);color:var(--muted)}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:28px}
+@media (max-width:900px){.layout{grid-template-columns:1fr;padding:16px 12px 60px}nav{position:static;max-height:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}section{padding:4px 16px 14px}h1{font-size:24px}}
+@media print{nav,.copy{display:none}.layout{display:block;padding:0}section{box-shadow:none;break-inside:avoid-page}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav><p class="label">สารบัญ</p><a href="#1-สรุป">1. สรุป</a><a href="#2-ใช้เมื่อไหร่-ไม่ควรใช้เมื่อไหร่">2. ใช้เมื่อไหร่ / ไม่ควรใช้เมื่อไหร่</a><a href="#3-ก่อนรัน">3. ก่อนรัน</a><a href="#4-วิธีเรียก">4. วิธีเรียก</a><a href="#5-สิ่งที่-skill-จะถาม">5. สิ่งที่ skill จะถาม</a><a href="#6-ขั้นตอนที่-skill-ทำ">6. ขั้นตอนที่ skill ทำ</a><a href="#7-พรอมต์พร้อมใช้">7. พรอมต์พร้อมใช้</a><a href="#8-ตัวอย่างผลลัพธ์-จากเนื้อหา-skill-ไม่ได้รันจริง">8. ตัวอย่างผลลัพธ์ (จากเนื้อหา skill ไม่ได้รันจริง)</a><a href="#9-ช่องโหว่และข้อจำกัด">9. ช่องโหว่และข้อจำกัด</a><a href="#10-template-พรอมต์เสริม">10. Template พรอมต์เสริม</a><a href="#11-แหล่งที่อ่าน">11. แหล่งที่อ่าน</a></nav>
+<main>
+<header class="hero"><h1>คู่มือใช้งาน <code>/kiritor:next-js-starto</code></h1>
+<blockquote><p>สร้างโดย <code>/kiritor:skill-explainer next-js-starto</code> จาก <code>kiritor/skills/next-js-starto/</code> เมื่อ 2026-12-13<br>ตัวอย่างในหัวข้อ 8 มาจากเนื้อหาของ skill ไม่ได้รัน skill จริง ยกเว้นผลของ <code>detect-stack.mjs</code> ที่รันกับโปรเจกต์ทดสอบเปล่าใน scratch folder (สคริปต์อ่านอย่างเดียว)</p></blockquote></header>
+<section><h2 id="1-สรุป">1. สรุป</h2>
+<p>skill นี้อ่านโปรเจกต์ Next.js แล้วสรุปเป็นตาราง Stack Decision ถามเฉพาะเรื่องที่ดูจากโค้ดเองไม่ออก แล้วเขียน &quot;กฎกลาง&quot; ให้ AI ทุกตัว ได้แก่ <code>AGENTS.md</code>, <code>CLAUDE.md</code>, Copilot pointer และ <code>docs/conventions/*</code> พร้อมโค้ดตั้งต้นที่เลือกได้ เพื่อให้งาน AI ครั้งต่อๆ ไปเขียนโค้ดแบบเดียวกัน รันครั้งเดียวต่อโปรเจกต์ และรันซ้ำเมื่อ stack เปลี่ยน</p>
+<div class="table"><table><thead><tr><th>ทำ</th><th>ไม่ทำ</th></tr></thead><tbody><tr><td>สแกนโปรเจกต์ (อ่านอย่างเดียว ไม่พิมพ์ค่า secret)</td><td>สร้างหน้า feature จริง</td></tr><tr class="warn"><td>แสดงตารางการตัดสินใจ ✅ ⚠️ ❓ ➕ ➡️ ⏭️</td><td>ทำ login flow (ส่งต่อให้ login skill)</td></tr><tr><td>ถามทุกข้อในข้อความเดียว</td><td>ย้ายโค้ดเก่าให้ตรงกฎ (ทำแค่ลิสต์ไว้เป็น &quot;migration candidates&quot;)</td></tr><tr><td>เขียนไฟล์กฎและโค้ดตั้งต้น <strong>หลังจากคุณยืนยันแล้ว</strong></td><td>อัปเกรด Next</td></tr><tr><td>รัน typecheck, lint, test:coverage และ build แล้วรายงานผล</td><td>ทับไฟล์เดิม (&quot;Never overwrite. For an existing file, merge&quot;)</td></tr></tbody></table></div></section>
+<section><h2 id="2-ใช้เมื่อไหร่-ไม่ควรใช้เมื่อไหร่">2. ใช้เมื่อไหร่ / ไม่ควรใช้เมื่อไหร่</h2>
+<ul><li><strong>ใช้เมื่อ:</strong> เริ่มโปรเจกต์ Next ใหม่, เพิ่งรับโปรเจกต์ Next ที่มีโค้ดแล้วแต่ยังไม่มีกฎ AI, หรือเปลี่ยน UI library / auth model / Next major</li><li><strong>ไม่ใช้เมื่อ:</strong><ul><li>จะเพิ่ม feature หรือแก้บัค → สั่งงานตามปกติ หรือใช้ <code>dev-workflow</code></li><li>จะทำ login จริง → <code>nextjs-login-flow</code></li><li>ต้องการแค่ CODEBASE.md → <code>codebase-summary-nextjs</code></li><li>มี <code>nextjs-project-setup</code> / <code>nextjs-antd-setup</code> ติดตั้งอยู่: skill เตือนให้ถอนตัวเก่าออก ไม่อย่างนั้น AI จะเจอสอง skill ที่ทำหน้าที่ซ้ำกัน</li></ul></li></ul></section>
+<section><h2 id="3-ก่อนรัน">3. ก่อนรัน</h2>
+<ul><li class="task"><input type="checkbox" disabled> เปิด Claude Code ที่ root ของโปรเจกต์ Next (หรือ root ของ monorepo)</li><li class="task"><input type="checkbox" disabled> ควร commit งานที่ค้างไว้ก่อน จะได้ดูทุกอย่างที่ skill แก้ได้ทาง <code>git diff</code> (USAGE.md แนะนำไว้ แต่ SKILL.md ไม่ได้บังคับ)</li><li class="task"><input type="checkbox" disabled> ควร <code>npm install</code> ให้เรียบร้อยก่อน ถ้ายังไม่ได้ติดตั้ง skill จะอ่านเอกสารของ Next รุ่นที่ใช้อยู่ไม่ได้ และกฎที่ขึ้นกับ version จะถูกทำเครื่องหมาย <code>TODO</code> ไว้</li><li class="task"><input type="checkbox" disabled> มี Node สำหรับรัน <code>scripts/detect-stack.mjs</code></li></ul>
+<p>ติดตั้ง:</p>
+<pre data-lang="bash"><code>claude plugin marketplace add wara17/skill-for-dev</code></pre>
+<pre data-lang="bash"><code>claude plugin install kiritor@skill-for-dev</code></pre></section>
+<section><h2 id="4-วิธีเรียก">4. วิธีเรียก</h2>
+<pre><code>/kiritor:next-js-starto [claude|copilot|both] [new|existing|refresh]</code></pre>
+<div class="table"><table><thead><tr><th>argument</th><th>ค่าที่ใส่ได้</th><th>default</th><th>หมายเหตุ</th></tr></thead><tbody><tr><td>target</td><td><code>claude</code> / <code>copilot</code> / <code>both</code></td><td><code>both</code> (ไม่ถาม)</td><td><code>claude</code> = ไม่สร้าง <code>.github/copilot-instructions.md</code> · <code>copilot</code> = ไม่สร้าง CLAUDE.md</td></tr><tr><td>mode</td><td><code>new</code> / <code>existing</code> / <code>refresh</code></td><td>ตรวจเอง (ไม่ถาม)</td><td>ส่วนใหญ่ไม่ต้องใส่ ใช้ <code>refresh</code> เมื่ออยากบังคับให้เป็นการรันซ้ำ</td></tr></tbody></table></div>
+<p>skill ตรวจเองได้ ไม่ต้องบอก: โหมด, router, UI library, HTTP client, test runner, monorepo, สัญญาณ MFE, ความเสี่ยงด้านความปลอดภัย (token ใน localStorage, <code>NEXT_PUBLIC_</code> ที่ชื่อเหมือน secret, antd ที่ใช้คู่กับ <code>cacheComponents</code>)</p></section>
+<section><h2 id="5-สิ่งที่-skill-จะถาม">5. สิ่งที่ skill จะถาม</h2>
+<p>skill หยุดรอคุณ <strong>2 ครั้ง</strong> (ครั้งที่ 0 มีเฉพาะ monorepo)</p>
+<div class="table"><table><thead><tr><th>จุดที่หยุด</th><th>ถามอะไร</th><th>ตัวเลือก (แนะนำอยู่แรก)</th><th>ตอบตัวอย่าง</th></tr></thead><tbody><tr><td>0. monorepo เท่านั้น</td><td>จะตั้งค่าแอปไหน</td><td>ลิสต์แอป Next ที่เจอ</td><td><code>apps/web</code></td></tr><tr><td>1. หลังแสดงตาราง</td><td>ทุกข้อที่เป็น ❓ ในข้อความเดียว มีเลขข้อกำกับ</td><td>ดูแถวด้านล่าง</td><td><code>1a 2a 3a 4 ทั้งหมด</code></td></tr><tr><td>↳ UI library (โปรเจกต์ใหม่)</td><td>ใช้ library ไหน</td><td>ตาม <code>references/ui/ui-core.md</code></td><td><code>antd</code></td></tr><tr><td>↳ UI import policy (antd)</td><td>flexible / strict</td><td>ถามเฉพาะเมื่อดูจากโค้ดไม่ออก</td><td><code>strict</code></td></tr><tr><td>↳ HTTP client ซ้ำ</td><td>เก็บตัวไหนไว้</td><td>ตัวที่เจอ</td><td><code>ใช้ src/lib/api/client.ts</code></td></tr><tr><td>↳ backend / auth</td><td>DB ใน Next เอง หรือ backend แยก (BFF)</td><td>-</td><td><code>backend แยก, ใช้ cookie</code></td></tr><tr><td>↳ test runner</td><td><strong>vitest</strong> / jest (ถามเฉพาะเมื่อยังไม่มี)</td><td>vitest</td><td><code>vitest</code></td></tr><tr><td>↳ coverage gate</td><td><strong>95%</strong> / 100% / อื่นๆ</td><td>95%</td><td><code>95</code></td></tr><tr><td>↳ rollout (โค้ดเดิมมี test น้อย)</td><td><strong>A. gate โค้ดใหม่ + ratchet ส่วนที่เหลือ</strong> / B. gate ทั้งโปรเจกต์ทันที</td><td>A</td><td><code>A</code></td></tr><tr><td>↳ MFE (ถ้าตรวจเจอ)</td><td>แบบไหน, host/child, domain เดียวกันไหม, ใครเป็นเจ้าของ login, theme ใช้ร่วมกันไหม</td><td>-</td><td><code>iframe, child, domain เดียวกัน, host เป็นเจ้าของ login, theme ร่วม</code></td></tr><tr><td>↳ ไฟล์ AI เดิม</td><td>ย้ายเนื้อหาใน CLAUDE.md / copilot-instructions เข้า AGENTS.md ไหม</td><td>-</td><td><code>ย้าย</code></td></tr><tr><td>2. ยืนยันแผน</td><td>ดูตารางสุดท้าย, ไฟล์ที่จะสร้าง/แก้, package ที่จะติดตั้ง, TODO</td><td>ต้องพิมพ์ยืนยันชัดเจน</td><td><code>ยืนยัน แต่ไม่ต้องทำ _example</code></td></tr></tbody></table></div></section>
+<section><h2 id="6-ขั้นตอนที่-skill-ทำ">6. ขั้นตอนที่ skill ทำ</h2>
+<ol><li><strong>Scan</strong>: รัน <code>detect-stack.mjs</code> แล้วอ่าน package.json, tsconfig, next.config, folder tree และไฟล์ feature 2–3 ไฟล์ — *อ่านอย่างเดียว*</li><li><strong>Decide</strong>: แสดงตาราง Stack Decision แล้วถาม ❓ ทั้งหมดในข้อความเดียว — *อ่านอย่างเดียว, หยุดรอ*</li><li><strong>Confirm</strong>: แสดงแผน — *อ่านอย่างเดียว, หยุดรอการยืนยัน* (&quot;Never edit or create project files before the user confirms&quot;)</li><li><strong>Write</strong>: เขียนไฟล์กฎ + starter code ที่คุณอนุมัติ + ติดตั้ง package — *เขียนไฟล์ / ติดตั้ง*</li><li><strong>Verify</strong>: ตรวจว่า path ที่อ้างถึงมีอยู่จริง, รัน typecheck, lint, <code>test:coverage</code> และ build, แล้วลองตอบโจทย์ &quot;users page&quot; ด้วยกฎที่เพิ่งเขียน — *รันคำสั่ง*</li><li><strong>Report</strong>: สรุปโหมด, ตาราง, ไฟล์ที่สร้าง/แก้, ผลของคำสั่งที่รัน, TODO และขั้นต่อไป</li></ol></section>
+<section><h2 id="7-พรอมต์พร้อมใช้">7. พรอมต์พร้อมใช้</h2>
+<p><strong>สั้นสุด</strong></p>
+<pre><code>/kiritor:next-js-starto</code></pre>
+<p><strong>ครบ (ตอบล่วงหน้า skill จะถามน้อยลง)</strong></p>
+<pre><code>/kiritor:next-js-starto claude
+คำตอบล่วงหน้า:
+- UI: antd, import policy strict, theme กลางที่ src/ui/theme.ts
+- backend แยก (Spring) ใช้ BFF, session เก็บใน HttpOnly cookie
+- test: vitest, coverage gate 95%, โค้ดเดิมใช้ rollout A
+- starter: ทำทุกตัวยกเว้น features/_example (ใช้ src/features/orders เป็นตัวอย่างอ้างอิง)
+- เขียนไฟล์กฎเป็นภาษาอังกฤษ</code></pre>
+<p><strong>กรณีพิเศษ: monorepo + MFE</strong></p>
+<pre><code>/kiritor:next-js-starto
+เป็น monorepo ตั้งค่า apps/billing ก่อน
+แอปนี้เป็น iframe child ของ apps/portal, domain เดียวกัน, portal เป็นเจ้าของ login
+cookie ชื่อ session, message contract ใช้ร่วมกับแอปอื่น</code></pre>
+<p><strong>กรณีพิเศษ: รันซ้ำหลังเปลี่ยน UI</strong></p>
+<pre><code>/kiritor:next-js-starto refresh
+เปลี่ยนจาก antd เป็น shadcn + Tailwind แล้ว อัปเดตเฉพาะ ui.md กับ block kiritor</code></pre></section>
+<section><h2 id="8-ตัวอย่างผลลัพธ์-จากเนื้อหา-skill-ไม่ได้รันจริง">8. ตัวอย่างผลลัพธ์ (จากเนื้อหา skill ไม่ได้รันจริง)</h2>
+<h3 id="ผลสแกน-detect-stackmjs-รันจริงกับโปรเจกต์ทดสอบเปล่า-next-1651-antd-axios-cachecomponents-true-token-ใน-localstorage">ผลสแกน (<code>detect-stack.mjs</code>, รันจริงกับโปรเจกต์ทดสอบเปล่า: Next 16.5.1 + antd + axios + <code>cacheComponents: true</code> + token ใน localStorage)</h3>
+<pre><code># Stack scan: demo
+- next 16.5.1 · react 19.3.0 · typescript 5.9.0 (strict: true) · pm: unknown
+- router: app (app: src/app, pages: -) · src/: app, lib
+- UI: antd
+- HTTP: axios · axios.create in: -
+- unit test runner: none → ask: vitest (recommended) or jest · coverage gate set: false
+## Risks
+- token in localStorage/sessionStorage: src/lib/auth.ts
+- antd with cacheComponents on (build breaks): true</code></pre>
+<h3 id="ตารางที่จะเห็นในแชทจากผลสแกนนี้-ตาม-referencesdecision-matrixmd">ตารางที่จะเห็นในแชทจากผลสแกนนี้ (ตาม <code>references/decision-matrix.md</code>)</h3>
+<pre><code>Stack Decision: demo (Next 16.5.1, App Router, pm: unknown), mode: new
+
+| Topic              | Found                   | Recommended                     | Status |
+|--------------------|-------------------------|---------------------------------|--------|
+| UI library         | antd 6.7.3              | antd adapter                    | ✅ |
+| antd + cacheComp   | cacheComponents: true   | cacheComponents: false          | ⚠️ |
+| Theme              | -                       | src/ui/theme.ts                 | ➕ |
+| UI import policy   | 0 direct / 0 via @/ui   | flexible / strict               | ❓ |
+| HTTP client        | axios (no instance)     | one client in src/lib/api       | ➕ |
+| Backend / auth     | -                       | own DB or separate backend?     | ❓ |
+| Session storage    | token in localStorage   | HttpOnly cookie                 | ⚠️ |
+| Login flow         | -                       | nextjs-login-flow               | ➡️ |
+| Validation         | -                       | zod                             | ➕ |
+| Testing            | none                    | vitest / jest, gate 95% / 100%  | ❓ |
+| TS strict          | true                    | keep                            | ✅ |</code></pre>
+<p>ตามด้วยคำถาม เช่น</p>
+<pre><code>1. UI import policy: a) flexible (โปรเจกต์เล็ก–กลาง, ทีมรู้จัก antd) b) strict (โปรเจกต์ใหญ่, มี design system กลาง)
+2. Backend: a) backend แยก (BFF) b) DB อยู่ใน Next
+3. Unit test runner: a) vitest (แนะนำ) b) jest
+4. Coverage gate: a) 95% (แนะนำ) b) 100%
+5. Starter code: เลือกจาก API client / UI provider / example feature / ESLint boundaries</code></pre>
+<h3 id="ไฟล์ที่ได้">ไฟล์ที่ได้</h3>
+<div class="table"><table><thead><tr><th>ไฟล์</th><th>สร้าง/แก้</th><th>เนื้อหา</th></tr></thead><tbody><tr><td><code>AGENTS.md</code></td><td>สร้าง หรือเพิ่ม block</td><td>กฎหลักไม่เกินประมาณ 80 บรรทัด อยู่ใน <code>&lt;!-- BEGIN:kiritor --&gt;</code></td></tr><tr><td><code>CLAUDE.md</code></td><td>สร้าง/แก้</td><td>บรรทัดแรกคือ <code>@AGENTS.md</code> ส่วนเนื้อหาเดิมอยู่ครบ</td></tr><tr><td><code>.github/copilot-instructions.md</code></td><td>สร้าง</td><td>3 บรรทัด ชี้ไปที่ AGENTS.md (ข้ามถ้า target เป็น <code>claude</code>)</td></tr><tr><td><code>docs/codebase/STRUCTURE.md</code></td><td>สร้าง</td><td>folder tree + ตารางว่าไฟล์ไหนวางที่ไหน</td></tr><tr><td><code>docs/conventions/stack-decisions.md</code></td><td>สร้าง</td><td>ตารางการตัดสินใจ + เหตุผล + migration candidates + TODO</td></tr><tr><td><code>docs/conventions/{data-fetching,auth-security,ui,clean-code,testing}.md</code></td><td>สร้าง</td><td>ตัดเหลือเฉพาะเครื่องมือที่โปรเจกต์ใช้จริง</td></tr><tr><td><code>docs/conventions/mfe.md</code></td><td>สร้าง (เฉพาะ MFE)</td><td>style, role, cookie, message contract</td></tr><tr><td><code>src/lib/api/*</code>, <code>src/ui/antd/*</code>, <code>src/config/env.ts</code>, <code>features/_example/**</code>, <code>eslint/boundaries.mjs</code>, <code>vitest.config.mts</code> …</td><td>สร้าง (เฉพาะที่อนุมัติ)</td><td>โค้ดตั้งต้น + test ทุกไฟล์</td></tr></tbody></table></div>
+<h3 id="ตัวอย่างไฟล์หลัก-agentsmd-ย่อมาจาก-referencesoutput-filesmd">ตัวอย่างไฟล์หลัก (<code>AGENTS.md</code>, ย่อมาจาก <code>references/output-files.md</code>)</h3>
+<pre data-lang="markdown"><code>&lt;!-- BEGIN:kiritor --&gt;
+# Project rules
+## Stack
+Next.js 16.5.1 (App Router) · React 19.3 · TypeScript strict · npm
+UI: antd · Data: Server Components + TanStack Query v5 · Validation: zod · Auth: BFF + HttpOnly cookie
+## Before you write code
+1. Placing or moving a file → read `docs/codebase/STRUCTURE.md`.
+2. Fetching or changing data → read `docs/conventions/data-fetching.md`.
+...
+## Core rules
+- Server Components by default; `&quot;use client&quot;` only on small interactive leaves.
+- Tokens never in browser JS: HttpOnly cookies only.
+- Every new/changed file has a test next to it (vitest). Coverage gate 95%.
+- Done = lint + typecheck + test:coverage + build pass.
+&lt;!-- END:kiritor --&gt;</code></pre>
+<h3 id="รายงานตอนจบ-ตัวเลขเป็นตัวอย่าง">รายงานตอนจบ (ตัวเลขเป็นตัวอย่าง)</h3>
+<pre><code>Mode: new · Files created: &lt;n&gt; · Changed: next.config.ts (cacheComponents: false)
+typecheck ✅ lint ✅ test:coverage ✅ 100% build ✅
+TODO: login flow → run /nextjs-login-flow when the backend auth spec is ready
+Next: uninstall nextjs-project-setup / nextjs-antd-setup; re-run after changing UI, auth or Next major</code></pre></section>
+<section><h2 id="9-ช่องโหว่และข้อจำกัด">9. ช่องโหว่และข้อจำกัด</h2>
+<div class="table"><table><thead><tr><th>เรื่อง</th><th>skill ว่าไว้ไหม</th><th>ถ้าไม่บอกเพิ่มจะเกิดอะไร</th><th>พรอมต์เสริม</th></tr></thead><tbody><tr><td>โปรเจกต์ JavaScript ล้วน (ไม่มี TypeScript)</td><td>skill ไม่ได้ระบุ (template เป็น <code>.ts/.tsx</code> ทั้งหมด และกฎเขียนว่า &quot;TypeScript strict&quot;)</td><td>อาจได้ไฟล์ TS ปนเข้าไปในโปรเจกต์ JS หรือได้คำแนะนำให้เปิด strict</td><td><code>โปรเจกต์นี้เป็น JS ห้ามเพิ่มไฟล์ .ts ให้แปลง starter เป็น .js/.jsx หรือข้าม starter</code></td></tr><tr><td>ไม่มี lockfile (<code>pm: unknown</code>)</td><td>skill ไม่ได้ระบุ</td><td>คำสั่งใน AGENTS.md (<code>{pm} run …</code>) และคำสั่งติดตั้งอาจเดา package manager</td><td><code>ใช้ pnpm</code></td></tr><tr><td>มีงานค้างที่ยังไม่ commit</td><td>SKILL.md ไม่ได้ระบุ (USAGE.md แนะนำให้ commit ก่อน)</td><td>ไฟล์ที่ skill แก้จะปนกับงานของคุณใน diff</td><td>commit ก่อน หรือ <code>อย่าแก้ไฟล์ที่อยู่ใน git status</code></td></tr><tr><td>บังคับโหมด <code>new</code> / <code>existing</code></td><td>อยู่ใน <code>argument-hint</code> แต่ไม่ได้อธิบาย (SKILL.md บอกว่า &quot;detect it, do not ask&quot;)</td><td>ไม่รู้ว่าจะ override โหมดที่ตรวจได้หรือไม่</td><td>ระบุเหตุผล เช่น <code>ถือเป็น new แม้มีโค้ด เพราะจะรื้อทั้งหมด</code></td></tr><tr><td>Next ก่อน 15 (เช่น 13/14)</td><td>บอกไว้แค่เรื่อง proxy (16+) กับ middleware (รุ่นเก่ากว่า)</td><td>กฎเรื่อง Server Actions / caching อาจไม่ตรงกับรุ่นที่ใช้</td><td><code>ใช้ Next 14.2 ห้ามใช้ API ที่มีเฉพาะ 15+ ให้อ่าน node_modules/next/dist/docs</code></td></tr><tr><td>Pages Router อย่างเดียว</td><td>ระบุว่าทำได้แค่บางส่วน: กฎ data-fetching จะเป็น <code>TODO: Pages Router</code></td><td>จะไม่มีกฎ data fetching</td><td><code>เขียนกฎ getServerSideProps + SWR ให้ด้วย</code></td></tr><tr><td>UI library ที่ไม่มี adapter (เช่น MUI, Chakra)</td><td>ระบุว่าใช้แค่ ui-core แล้วถามกฎหลัก 3–5 ข้อ</td><td>skill จะหยุดถามกลางทาง</td><td>ใส่กฎ 3–5 ข้อมาพร้อมคำสั่งตั้งแต่แรก</td></tr><tr><td>i18n, Storybook, Tailwind แบบไม่มี shadcn</td><td>skill ไม่ได้ระบุ</td><td>จะไม่มีกฎเรื่องเหล่านี้ใน conventions</td><td><code>เพิ่มกฎ i18n (next-intl): ข้อความทุกตัวอยู่ใน messages/*.json</code></td></tr><tr><td>ภาษาของไฟล์กฎ</td><td>ระบุไว้: อังกฤษเป็นค่าเริ่มต้น</td><td>ได้ไฟล์กฎภาษาอังกฤษ</td><td><code>เขียน docs/conventions เป็นภาษาไทย</code></td></tr><tr><td>ลงมือทำ login จริง</td><td>ไม่ทำ ส่งต่อไป (➡️)</td><td>จะได้แค่กฎ ยังไม่มี login</td><td>รัน <code>nextjs-login-flow</code> ทีหลัง</td></tr><tr><td>ไฟล์ broken / unlinked ใน skill</td><td>inventory: ไม่มี</td><td>-</td><td>-</td></tr></tbody></table></div></section>
+<section><h2 id="10-template-พรอมต์เสริม">10. Template พรอมต์เสริม</h2>
+<pre><code>/kiritor:next-js-starto &lt;claude|copilot|both&gt; &lt;refresh ถ้ารันซ้ำ&gt;
+บริบทเพิ่ม:
+- package manager: &lt;npm|pnpm|yarn|bun&gt;
+- ภาษา: &lt;TypeScript|JavaScript&gt;, Next &lt;version&gt;, router &lt;app|pages&gt;
+- backend: &lt;DB ใน Next | backend แยกที่ ...&gt;, login เป็นของ &lt;แอปนี้|host&gt;
+- monorepo app / MFE role: &lt;apps/x, host|child, multi-zones|iframe&gt;
+ข้อจำกัด:
+- ห้ามแก้: &lt;ไฟล์/โฟลเดอร์&gt;
+- ห้ามติดตั้ง package เพิ่ม / ติดตั้งได้เฉพาะ: &lt;...&gt;
+คำตอบล่วงหน้า:
+- UI: &lt;library&gt;, import policy &lt;flexible|strict&gt;, theme &lt;path&gt;
+- test: &lt;vitest|jest&gt;, gate &lt;95|100&gt;%, rollout &lt;A|B&gt;
+- starter: &lt;ทุกตัว | รายการ&gt;, ตัวอย่างอ้างอิง: &lt;path feature จริง&gt;
+- ภาษาไฟล์กฎ: &lt;อังกฤษ|ไทย&gt;
+เรื่องที่ skill ไม่ครอบคลุม:
+- &lt;i18n / Storybook / อื่นๆ: กฎที่ต้องการ&gt;</code></pre></section>
+<section><h2 id="11-แหล่งที่อ่าน">11. แหล่งที่อ่าน</h2>
+<ul><li><code>kiritor/skills/next-js-starto/SKILL.md</code> (106 บรรทัด)</li><li><code>references/decision-matrix.md</code> (55), <code>starter-code.md</code> (33), <code>output-files.md</code> (87), <code>testing.md</code> (110), <code>mfe.md</code> (55)</li><li><code>scripts/detect-stack.mjs</code> (317): header, lockfile/monorepo detection, รันจริงกับโปรเจกต์ทดสอบ</li><li><code>kiritor/USAGE.md</code> (160), <code>kiritor/README.md</code> (100)</li><li>inventory: <code>node kiritor/skills/skill-explainer/scripts/skill-inventory.mjs kiritor/skills/next-js-starto</code> → 65 ไฟล์, broken 0, unlinked 0</li></ul></section>
+<footer>skill-explainer · next-js-starto.GUIDE.md</footer>
+</main>
+</div>
+<script>
+document.querySelectorAll("pre").forEach(function(pre){var b=document.createElement("button");b.className="copy";b.type="button";b.textContent="Copy";b.onclick=function(){var t=pre.querySelector("code").innerText;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy"},1200)},function(){var r=document.createRange();r.selectNodeContents(pre);var s=getSelection();s.removeAllRanges();s.addRange(r)})};pre.appendChild(b)});
+var links=[].slice.call(document.querySelectorAll("nav a"));if("IntersectionObserver" in window&&links.length){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.classList.toggle("active",a.getAttribute("href")==="#"+e.target.id)})}})},{rootMargin:"0px 0px -70% 0px"});document.querySelectorAll("h2[id]").forEach(function(h){io.observe(h)})}
+</script>
+</body>
+</html>

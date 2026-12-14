@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คู่มือใช้งานต่อกัน: requirement-version-resolver → codebase-summary-kt-springboot → dev-workflow</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--text:#1f2328;--muted:#5f6670;--line:#e4e4e0;--accent:#4f46e5;--accent-soft:#eef0ff;--code:#f1f1ee;--warn:#fff7e6;--warn-line:#f0c36d;--pre:#16181d;--pre-text:#e6e6e6}
+@media (prefers-color-scheme:dark){:root{--bg:#121316;--card:#1a1c20;--text:#e6e6e3;--muted:#9aa0a8;--line:#2c2f35;--accent:#8b85ff;--accent-soft:#25244a;--code:#25272c;--warn:#2e2614;--warn-line:#8a6a2a;--pre:#0d0e11;--pre-text:#e6e6e6}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans Thai","Sarabun","Leelawadee UI",Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:32px;max-width:1240px;margin:0 auto;padding:32px 24px 80px}
+nav{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto;font-size:14px}
+nav .label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px 12px}
+nav a{display:block;padding:6px 12px;border-radius:8px;color:var(--muted);text-decoration:none;line-height:1.4;border-left:2px solid transparent}
+nav a:hover{background:var(--card);color:var(--text)}
+nav a.active{color:var(--accent);background:var(--accent-soft);border-left-color:var(--accent);font-weight:600}
+main{min-width:0}
+header.hero{padding:8px 4px 20px}
+h1{font-size:30px;line-height:1.3;margin:0 0 12px;letter-spacing:-.01em}
+h1 code{font-size:.85em}
+.hero blockquote{margin:0;padding:12px 16px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;color:var(--text);font-size:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 28px 20px;margin:0 0 18px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+h2{font-size:21px;margin:18px 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+h3{font-size:17px;margin:22px 0 8px}
+h4,h5,h6{font-size:15px;margin:18px 0 6px}
+p{margin:10px 0}
+a{color:var(--accent)}
+code{font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:.12em .4em;border-radius:5px;word-break:break-word}
+pre{position:relative;background:var(--pre);color:var(--pre-text);border-radius:10px;padding:16px 18px;overflow:auto;margin:12px 0}
+pre code{background:none;padding:0;color:inherit;font-size:13px;white-space:pre;word-break:normal}
+pre[data-lang]::before{content:attr(data-lang);position:absolute;top:6px;left:12px;font:11px ui-monospace,monospace;color:#8b8f98;text-transform:uppercase}
+pre[data-lang]{padding-top:28px}
+.copy{position:absolute;top:8px;right:8px;border:1px solid #3a3d44;background:#23262c;color:#cfd2d8;border-radius:6px;font:12px inherit;padding:3px 10px;cursor:pointer;opacity:.75}
+.copy:hover{opacity:1}
+.table{overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--code);font-weight:600;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:nth-child(even){background:color-mix(in srgb,var(--code) 40%,transparent)}
+tr.warn td{background:var(--warn)}
+tr.warn td:first-child{box-shadow:inset 3px 0 0 var(--warn-line)}
+ul,ol{padding-left:24px;margin:8px 0}
+li{margin:4px 0}
+li.task{list-style:none;margin-left:-22px}
+li.task input{margin-right:6px;transform:translateY(1px)}
+blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid var(--line);color:var(--muted)}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:28px}
+@media (max-width:900px){.layout{grid-template-columns:1fr;padding:16px 12px 60px}nav{position:static;max-height:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}section{padding:4px 16px 14px}h1{font-size:24px}}
+@media print{nav,.copy{display:none}.layout{display:block;padding:0}section{box-shadow:none;break-inside:avoid-page}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav><p class="label">สารบัญ</p><a href="#1-ภาพรวม">1. ภาพรวม</a><a href="#2-ไฟล์ที่ส่งต่อกัน">2. ไฟล์ที่ส่งต่อกัน</a><a href="#3-ก่อนเริ่ม">3. ก่อนเริ่ม</a><a href="#4-วิธีเรียก">4. วิธีเรียก</a><a href="#5-จุดที่หยุดถามตลอดสาย">5. จุดที่หยุดถามตลอดสาย</a><a href="#6-รอยต่อและสิ่งที่ต้องระวัง">6. รอยต่อและสิ่งที่ต้องระวัง</a><a href="#7-พรอมต์รวมพร้อมใช้">7. พรอมต์รวมพร้อมใช้</a><a href="#8-ตัวอย่างผลลัพธ์-จากเนื้อหา-skill-ไม่ได้รันจริง">8. ตัวอย่างผลลัพธ์ (จากเนื้อหา skill ไม่ได้รันจริง)</a><a href="#9-คู่มือย่อแต่ละตัว">9. คู่มือย่อแต่ละตัว</a><a href="#10-ช่องโหว่ของทั้งสาย">10. ช่องโหว่ของทั้งสาย</a><a href="#11-template-พรอมต์เสริม">11. Template พรอมต์เสริม</a><a href="#12-แหล่งที่อ่าน">12. แหล่งที่อ่าน</a></nav>
+<main>
+<header class="hero"><h1>คู่มือใช้งานต่อกัน: <code>requirement-version-resolver</code> → <code>codebase-summary-kt-springboot</code> → <code>dev-workflow</code></h1>
+<blockquote><p>สร้างโดย <code>/kiritor:skill-explainer chain dev-workflow codebase-summary-kt-springboot requirement-version-resolver</code> จากไฟล์ <code>.skill</code> ที่ root ของ repo นี้ (แตกไฟล์ไปอ่านใน scratch folder) เมื่อ 2026-12-14<br>ลำดับนี้หามาจากเนื้อหา skill (ผู้ใช้ไม่ได้กำหนด): resolver บอกว่าตัวเองเป็น &quot;Step 1-pre&quot; (resolver บรรทัด 19) ส่วน codebase-summary เขียน <code>CODEBASE.md</code> ที่ dev-workflow อ่าน (dev-workflow บรรทัด 53, 100, 133)<br>ตัวอย่างทั้งหมดมาจากเนื้อหาของ skill ไม่ได้รันจริง</p></blockquote></header>
+<section><h2 id="1-ภาพรวม">1. ภาพรวม</h2>
+<p>ทั้งสามตัวคือ pipeline สำหรับ implement งานในโปรเจกต์ Kotlin/Spring Boot: ดึง requirement จาก Jira/Confluence แล้วตัดส่วนที่เป็น markup ของแต่ละเวอร์ชันออก (resolver), สรุปโค้ดทั้ง repo ไว้ในไฟล์เดียว (codebase-summary), แล้ว implement ตาม AC พร้อม test (dev-workflow) <strong>ตัวหลักคือ <code>dev-workflow</code></strong> เพราะมันเรียกอีกสองตัวเองได้</p>
+<pre><code>requirement-version-resolver ──(ข้อความ requirement ที่ resolve แล้ว · อยู่ในแชท)──┐
+                                                                                 ▼
+codebase-summary-kt-springboot ──(docs/codebase/CODEBASE.md)──▶ dev-workflow ──▶ โค้ด + test + .task/{slug}-ac.md
+        ▲                                                        │
+        └──────────── dev-workflow เรียกเองใน Step 2+3 ──────────┘</code></pre>
+<div class="table"><table><thead><tr><th>ลำดับ</th><th>skill</th><th>ทำอะไรในสายนี้</th><th>ใครเป็นคนเรียก</th><th>ข้ามได้เมื่อ</th></tr></thead><tbody><tr><td>1</td><td><code>requirement-version-resolver</code></td><td>Jira/Confluence → requirement ที่ไม่มีสีหรือขีดฆ่าเหลืออยู่</td><td><code>dev-workflow</code> Step 1 เรียกเอง (บรรทัด 38)</td><td>requirement เป็นข้อความที่พิมพ์ในแชท</td></tr><tr><td>2</td><td><code>codebase-summary-kt-springboot</code></td><td>สแกน repo แล้วสร้างหรืออัปเดต <code>CODEBASE.md</code></td><td>คุณ หรือ <code>dev-workflow</code> Step 2+3 (บรรทัด 164)</td><td>มี <code>CODEBASE.md</code> อยู่แล้วและอายุไม่เกิน 2 สัปดาห์</td></tr><tr><td>3</td><td><code>dev-workflow</code></td><td>AC → Gap Check → Plan → Implement → Test → Summary</td><td>คุณ</td><td>ข้ามไม่ได้ (เป็นตัวหลัก)</td></tr></tbody></table></div>
+<blockquote><p>สคริปต์ inventory เดาลำดับเป็น <code>codebase-summary → resolver → dev-workflow</code> เพราะทั้งสองตัวแรกต้องมาก่อน dev-workflow แต่ไม่ขึ้นต่อกัน สลับกันได้ ลำดับที่แนะนำด้านล่างให้ทำ codebase-summary ก่อน เพราะ Gap Check ใน Step 1 ต้องใช้ไฟล์นั้นแล้ว (ดูรอยต่อ #2)</p></blockquote></section>
+<section><h2 id="2-ไฟล์ที่ส่งต่อกัน">2. ไฟล์ที่ส่งต่อกัน</h2>
+<div class="table"><table><thead><tr><th>ไฟล์ / output</th><th>เขียนโดย</th><th>path ฝั่งเขียน</th><th>อ่านโดย</th><th>path ฝั่งอ่าน</th><th>ตรงกันไหม</th></tr></thead><tbody><tr class="warn"><td>Resolved Requirement</td><td>resolver Step 5</td><td><strong>ไม่มีไฟล์</strong> (แสดงในแชท)</td><td>dev-workflow Step 1.2–1.3</td><td>ไม่ได้ระบุ</td><td>⚠️ อยู่แค่ในแชท</td></tr><tr class="warn"><td>CODEBASE.md</td><td>codebase-summary</td><td><code>docs/codebase/CODEBASE.md</code> หรือ <code>CODEBASE.md</code> ที่ root (บรรทัด 20)</td><td>dev-workflow Step 1.4, 2+3, 5a</td><td><code>docs/codebase/CODEBASE.md</code> เท่านั้น</td><td>⚠️ ถ้าไฟล์อยู่ที่ root dev-workflow จะหาไม่เจอ</td></tr><tr><td>ส่วน <code>## Testing</code> → <code>Run command</code></td><td>codebase-summary (output template)</td><td>ใน CODEBASE.md</td><td>dev-workflow 5a</td><td>&quot;command noted in CODEBASE.md's Testing section&quot;</td><td>✅</td></tr><tr><td>ส่วน <code>Commit/branch naming</code></td><td>codebase-summary step 7</td><td>ใน CODEBASE.md</td><td>dev-workflow Step 1.5 (ใช้ตั้งชื่อ slug)</td><td><code>.task/{branch-or-ticket-slug}-ac.md</code></td><td>✅ (codebase-summary บรรทัด 133–137 ระบุไว้ตรงๆ)</td></tr><tr class="warn"><td>sub-summary ของแต่ละ module</td><td>codebase-summary (repo ใหญ่)</td><td><code>docs/codebase/summary-{module}.md</code></td><td>dev-workflow</td><td>&quot;relevant sections&quot;</td><td>⚠️ dev-workflow ไม่ได้บอกว่าให้อ่านไฟล์ sub-summary</td></tr><tr><td>AC checklist</td><td>dev-workflow Step 1.5</td><td><code>.task/{branch-or-ticket-slug}-ac.md</code></td><td>dev-workflow Step 4, 5b</td><td><code>.task/{slug}-ac.md</code></td><td>✅ (ใช้ภายในตัวเดียวกัน)</td></tr><tr><td>pointer block</td><td>codebase-summary (Generate mode)</td><td><code>.github/copilot-instructions.md</code> (+ <code>AGENTS.md</code> ถ้าเลือกเขียน)</td><td>Copilot Chat ทุกครั้ง</td><td>—</td><td>✅</td></tr></tbody></table></div>
+<p>Output ที่อยู่แค่ในแชท: Resolved Requirement จาก resolver ถ้าเปิด session ใหม่ หรือ context ถูก compact ไป ข้อความนี้จะหาย resolver พูดถึง caching (&quot;Store the resolved output keyed by source ID + target version&quot;, บรรทัด 90) แต่ไม่ได้บอก path ที่จะเก็บ</p></section>
+<section><h2 id="3-ก่อนเริ่ม">3. ก่อนเริ่ม</h2>
+<ul><li class="task"><input type="checkbox" disabled> โปรเจกต์เป็น Kotlin + Spring Boot (<code>build.gradle.kts</code> หรือ <code>pom.xml</code>) ถ้าเป็น stack อื่นต้องใช้ <code>codebase-summary-*</code> ตัวที่ตรงกับ stack นั้น (dev-workflow บรรทัด 164)</li><li class="task"><input type="checkbox" disabled> เป็น git repo ที่มีประวัติครบ ถ้าเป็น shallow clone หรือไม่มี git ตัว codebase-summary จะใช้ <code>unknown</code> แทน sha และตรวจความเก่าของไฟล์ได้จากวันที่เท่านั้น</li><li class="task"><input type="checkbox" disabled> ถ้า requirement มาจาก Jira/Confluence: ต้องมี MCP server ของ Jira/Confluence ที่ดึงเนื้อหาแบบ raw (ADF หรือ storage format) ได้ ถ้ามีแต่ tool ที่คืนเป็น plain text ตัว resolver จะเตือนว่าตรวจ markup ไม่ได้</li><li class="task"><input type="checkbox" disabled> มีคำสั่งรัน test ที่ใช้ได้จริง (codebase-summary จะดึงมาจาก Gradle/Maven หรือ CI)</li><li>ติดตั้ง: แตกไฟล์ <code>.skill</code> ทั้งสามไปไว้ที่ <code>.claude/skills/</code> หรือ <code>.github/skills/</code> ของโปรเจกต์</li></ul>
+<pre data-lang="bash"><code>for s in requirement-version-resolver codebase-summary-kt-springboot dev-workflow; do unzip -o $s.skill -d .claude/skills/; done</code></pre></section>
+<section><h2 id="4-วิธีเรียก">4. วิธีเรียก</h2>
+<p><strong>แบบทีละขั้น</strong> (แนะนำในครั้งแรก เพราะเห็นผลของแต่ละขั้น)</p>
+<pre><code>/codebase-summary-kt-springboot
+/dev-workflow PAY-123</code></pre>
+<p>ไม่ต้องเรียก resolver เอง เพราะ dev-workflow เรียกให้เมื่อเห็นว่า requirement มาจาก Jira (บรรทัด 38) ถ้าเรียกเองก่อนแล้วค่อยเรียก dev-workflow ด้วย key เดิม มันอาจ resolve ซ้ำอีกรอบ</p>
+<p><strong>แบบเรียกตัวหลักตัวเดียว</strong></p>
+<pre><code>/dev-workflow PAY-123</code></pre>
+<p>ทำได้ แต่ดูรอยต่อ #2: ถ้ายังไม่มี <code>CODEBASE.md</code> ตัว Gap Check ใน Step 1 จะทำงานโดยไม่มีไฟล์นี้</p>
+<p>ไม่มี skill ตัวไหนในสามตัวนี้ที่มี <code>argument-hint</code> ให้ส่ง key หรือข้อความ requirement ต่อท้ายคำสั่ง หรือพิมพ์เป็นประโยคธรรมดาก็ได้</p></section>
+<section><h2 id="5-จุดที่หยุดถามตลอดสาย">5. จุดที่หยุดถามตลอดสาย</h2>
+<div class="table"><table><thead><tr><th>ขั้น</th><th>skill</th><th>ถามอะไร</th><th>ตอบล่วงหน้าได้ไหม</th><th>ตอบตัวอย่าง</th></tr></thead><tbody><tr><td>Update mode</td><td>codebase-summary</td><td>ไฟล์ที่เปลี่ยนเกิน ~30% หรือโครงสร้าง module เปลี่ยน → หยุดแล้วแนะนำให้ Generate ใหม่</td><td>ได้</td><td>&quot;ถ้าเกิน threshold ให้ regenerate เลย&quot;</td></tr><tr><td>Step 2</td><td>resolver</td><td>target version ไหน (ถามครั้งเดียว ถ้าไม่ตอบจะใช้ latest)</td><td>ได้</td><td>&quot;target version 2.3&quot;</td></tr><tr><td>Step 3</td><td>resolver</td><td>ไม่มี legend อธิบายสี → แสดงสีที่เจอแล้วถามความหมาย</td><td>ได้</td><td>&quot;เขียว = เพิ่มใน version ที่ระบุ, แดงขีดฆ่า = ลบออก&quot;</td></tr><tr><td>Step 4</td><td>resolver</td><td>ช่วงข้อความที่ markup ขัดกันเอง</td><td>ไม่ได้ (ต้องดูข้อความจริงก่อน)</td><td>—</td></tr><tr class="warn"><td>Step 1.6</td><td>dev-workflow</td><td>มีรายการ 🔴 → ให้เลือก 1) implement ส่วนที่รู้ + TODO 2) เดาแล้วทำต่อ 3) ผู้ใช้ให้ข้อมูลเพิ่ม</td><td>ได้บางส่วน</td><td>&quot;🔴 ทุกข้อเลือก 1&quot;</td></tr><tr><td>Step 2+3</td><td>dev-workflow</td><td>ยืนยัน plan (ข้ามได้ถ้าเป็น fast path)</td><td>ไม่ได้ (ต้องเห็น plan ก่อน)</td><td>&quot;ok ตาม plan&quot;</td></tr><tr><td>Step 5a</td><td>dev-workflow</td><td>test ยัง fail หลังแก้ 2 รอบ → หยุดให้ผู้ใช้ตัดสินใจ</td><td>ไม่ได้</td><td>—</td></tr></tbody></table></div></section>
+<section><h2 id="6-รอยต่อและสิ่งที่ต้องระวัง">6. รอยต่อและสิ่งที่ต้องระวัง</h2>
+<div class="table"><table><thead><tr><th>#</th><th>รอยต่อ</th><th>ปัญหา</th><th>ถ้าไม่จัดการจะเกิดอะไร</th><th>ทางแก้ / พรอมต์เสริม</th></tr></thead><tbody><tr><td>1</td><td>resolver → dev-workflow</td><td>requirement ที่ resolve แล้วอยู่แค่ในแชท ไม่มีไฟล์</td><td>ถ้าเปิด session ใหม่หรือ context ถูก compact จะต้องดึงจาก Jira ใหม่ หรือ AC ที่เขียนไว้จะอ้างข้อความที่หายไปแล้ว</td><td>&quot;เก็บ resolved requirement ไว้ที่ <code>.task/{slug}-requirement.md</code> ด้วย&quot;</td></tr><tr class="warn"><td>2</td><td>codebase-summary → dev-workflow Step 1</td><td>dev-workflow ระบุว่าเรียก <code>codebase-summary-*</code> ใน Step 2+3 (บรรทัด 164) แต่ Gap Check ใน Step 1.4 ก็อ่าน CODEBASE.md แล้ว</td><td>ถ้ายังไม่มีไฟล์ Gap Check จะไม่มีข้อมูลโค้ด ทำให้รายการ 🔴 ที่ควรเจอไม่ขึ้นมา</td><td>รัน codebase-summary ก่อนเสมอ (ตามลำดับในข้อ 4)</td></tr><tr><td>3</td><td>fast path</td><td>fast path ข้าม Step 2+3 ซึ่งเป็นขั้นที่เรียก codebase-summary</td><td>ถ้างานเข้า fast path CODEBASE.md จะไม่ถูกสร้างหรือ refresh</td><td>เหมือนข้อ 2 หรือบอกว่า &quot;ถ้า CODEBASE.md เก่ากว่า 2 สัปดาห์ ให้อัปเดตก่อน&quot;</td></tr><tr><td>4</td><td>path ของ CODEBASE.md</td><td>codebase-summary ยอมรับไฟล์ที่ root ด้วย (บรรทัด 20) แต่ dev-workflow อ่านแค่ <code>docs/codebase/</code></td><td>ถ้าโปรเจกต์มีไฟล์ที่ root อยู่แล้ว dev-workflow จะหาไม่เจอ</td><td>&quot;CODEBASE.md อยู่ที่ &lt;path&gt;&quot; หรือย้ายไฟล์ไปไว้ที่ <code>docs/codebase/</code></td></tr><tr><td>5</td><td>repo ใหญ่</td><td>sub-summary <code>docs/codebase/summary-{module}.md</code> มี <code>## Testing</code> ของแต่ละ module ด้วย</td><td>dev-workflow อาจใช้คำสั่ง test ของ root ซึ่ง codebase-summary เตือนว่าไม่ควรใช้กับทุก module (บรรทัด 203–205)</td><td>&quot;งานนี้อยู่ใน module X ให้อ่าน <code>summary-X.md</code> และใช้คำสั่ง test ของ module นั้น&quot;</td></tr><tr><td>6</td><td>ความเก่าของไฟล์</td><td>กฎ 2 สัปดาห์อยู่ใน codebase-summary และใน pointer block แต่ dev-workflow ไม่ได้ตรวจเอง</td><td>dev-workflow อาจใช้ CODEBASE.md ที่ล้าสมัย</td><td>ใส่ใน prompt ว่า &quot;ตรวจ Last updated ก่อน&quot;</td></tr><tr><td>7</td><td>stack อื่น</td><td><code>codebase-summary-kt-springboot</code> ใช้ได้แค่ Kotlin/Spring Boot</td><td>ถ้าใช้กับโปรเจกต์อื่น ส่วนที่สรุปออกมาจะผิด</td><td>ใช้ <code>codebase-summary-*</code> ตัวที่ตรงกับ stack</td></tr></tbody></table></div></section>
+<section><h2 id="7-พรอมต์รวมพร้อมใช้">7. พรอมต์รวมพร้อมใช้</h2>
+<pre><code>ทำ PAY-123 ตามลำดับนี้:
+1. ถ้า docs/codebase/CODEBASE.md ยังไม่มี หรือ Last updated เก่ากว่า 2 สัปดาห์ ให้รัน codebase-summary-kt-springboot ก่อน
+   ถ้าไฟล์ที่เปลี่ยนเกิน threshold ให้ regenerate ได้เลยไม่ต้องถาม
+2. รัน dev-workflow กับ PAY-123:
+   - resolver: target version 2.3; legend คือ เขียว = เพิ่ม, แดงขีดฆ่า = ลบ
+   - เก็บ resolved requirement ไว้ที่ .task/{slug}-requirement.md ด้วย
+   - รายการ 🔴: เลือก 1 (implement ส่วนที่รู้ + TODO) ทุกข้อ
+   - งานอยู่ใน module payment: อ่าน docs/codebase/summary-payment.md และใช้คำสั่ง test ของ module นั้น
+3. หยุดให้ยืนยัน plan ตามปกติ</code></pre></section>
+<section><h2 id="8-ตัวอย่างผลลัพธ์-จากเนื้อหา-skill-ไม่ได้รันจริง">8. ตัวอย่างผลลัพธ์ (จากเนื้อหา skill ไม่ได้รันจริง)</h2>
+<div class="table"><table><thead><tr><th>หลังขั้น</th><th>ไฟล์ที่ได้ / สิ่งที่เห็น</th><th>ขั้นถัดไปใช้อะไรจากมัน</th></tr></thead><tbody><tr class="warn"><td>codebase-summary (Generate)</td><td><code>docs/codebase/CODEBASE.md</code> (~150 บรรทัด), pointer ใน <code>.github/copilot-instructions.md</code></td><td>Stack, Conventions, Testing → Run command, ⚠️ Watch out</td></tr><tr><td>resolver</td><td>ข้อความ <code># Resolved Requirement</code> ที่มี <code>Source / Target version / Resolved</code> + <code>## Notes</code> ในแชท</td><td>ใช้ restate requirement และดึง AC</td></tr><tr class="warn"><td>dev-workflow Step 1</td><td>รายการ Assumptions, รายการ 🔴/🟡, ไฟล์ <code>.task/pay-123-ac.md</code></td><td>Step 4–5 อ่านไฟล์นี้ใหม่ทุกครั้ง</td></tr><tr><td>dev-workflow Step 5–6</td><td><code>.task/pay-123-ac.md</code> ที่ติ๊กแล้ว (<code>auto-verified</code> / <code>needs manual verification</code>), ตาราง AC สำหรับใส่ใน PR</td><td>—</td></tr></tbody></table></div>
+<p>ตัวอย่าง <code>.task/pay-123-ac.md</code> หลัง Step 5b:</p>
+<pre data-lang="markdown"><code>- [x] retry 3 ครั้งเมื่อ webhook ตอบ 5xx — auto-verified
+- [x] ไม่ retry เมื่อได้ 4xx — auto-verified
+- [ ] หน้า admin แสดงจำนวน retry — needs manual verification</code></pre></section>
+<section><h2 id="9-คู่มือย่อแต่ละตัว">9. คู่มือย่อแต่ละตัว</h2>
+<h3 id="1-requirement-version-resolver-104-บรรทัด">1. <code>requirement-version-resolver</code> (104 บรรทัด)</h3>
+<ul><li>เรียก: dev-workflow เรียกให้ หรือ &quot;resolve requirement from PAY-123&quot; · จะถาม: target version, ความหมายของสี (ถ้าไม่มี legend) · ได้อะไร: Resolved Requirement ในแชท · ช่องโหว่: ไม่มี path สำหรับ cache, ต้องมี MCP ของ Jira/Confluence</li></ul>
+<h3 id="2-codebase-summary-kt-springboot-287-บรรทัด">2. <code>codebase-summary-kt-springboot</code> (287 บรรทัด)</h3>
+<ul><li>เรียก: &quot;summarize codebase&quot; / &quot;update CODEBASE.md&quot; · โหมด: Generate (ยังไม่มีไฟล์ หรือสั่ง regenerate) / Update (diff จาก sha ใน header) · จะถาม: หยุดแนะนำให้ regenerate ถ้าไฟล์ที่เปลี่ยนเกิน ~30% · ได้อะไร: <code>CODEBASE.md</code> (+ sub-summary ถ้าเป็น repo ใหญ่) + pointer ใน Copilot instructions · ช่องโหว่: ไม่ได้บอกชัดว่าโปรเจกต์เล็กให้เขียนไฟล์ที่ root หรือที่ <code>docs/codebase/</code></li></ul>
+<h3 id="3-dev-workflow-167-บรรทัด">3. <code>dev-workflow</code> (167 บรรทัด)</h3>
+<ul><li>เรียก: &quot;implement PAY-123&quot; / &quot;fix the null pointer in OrderService&quot; · จะถาม: รายการ 🔴 (3 ตัวเลือก), ยืนยัน plan, test fail เกิน 2 รอบ · ได้อะไร: โค้ด + test, <code>.task/{slug}-ac.md</code>, ตาราง AC สำหรับ PR · ช่องโหว่: ไม่ตรวจความเก่าของ CODEBASE.md เอง, การเลือก model ของแต่ละขั้นอยู่ใน &quot;team README&quot; ซึ่งไม่ได้แนบมากับ skill</li></ul></section>
+<section><h2 id="10-ช่องโหว่ของทั้งสาย">10. ช่องโหว่ของทั้งสาย</h2>
+<div class="table"><table><thead><tr><th>เรื่อง</th><th>skill ไหน</th><th>ถ้าไม่บอกเพิ่มจะเกิดอะไร</th><th>พรอมต์เสริม</th></tr></thead><tbody><tr><td>ที่เก็บ resolved requirement</td><td>resolver</td><td>ทุก session ใหม่ต้อง resolve ใหม่</td><td>&quot;เก็บไว้ที่ <code>.task/{slug}-requirement.md</code>&quot;</td></tr><tr><td>การตั้งชื่อ slug เมื่อยังไม่มี branch</td><td>dev-workflow</td><td>ชื่อไฟล์ <code>.task/</code> ไม่ตรงกับ branch ที่สร้างทีหลัง</td><td>&quot;slug = ticket key ตัวพิมพ์เล็ก&quot;</td></tr><tr><td>ลบ <code>.task/*-ac.md</code></td><td>dev-workflow</td><td>skill ไม่ลบเอง (&quot;Cleanup is manual&quot;) ไฟล์จะสะสม</td><td>ลบเองหลังตรวจเสร็จ หรือใส่ <code>.task/</code> ใน <code>.gitignore</code> (skill ไม่ได้ระบุว่าควร commit หรือไม่)</td></tr><tr><td>การเลือก model ของแต่ละขั้น</td><td>dev-workflow</td><td>skill อ้างถึง &quot;team README&quot; ที่ไม่มีอยู่ใน <code>.skill</code></td><td>ถามทีมหรือเพิ่ม README</td></tr><tr><td><code>dev-workflow</code> กับ <code>dev-workflow-th</code></td><td>ทั้งคู่</td><td>ถ้าติดตั้งพร้อมกัน trigger จะชนกัน (เนื้อหาเดียวกันคนละภาษา)</td><td>ติดตั้งแค่ตัวเดียว หรือระบุชื่อตอนเรียก</td></tr></tbody></table></div></section>
+<section><h2 id="11-template-พรอมต์เสริม">11. Template พรอมต์เสริม</h2>
+<pre><code>/dev-workflow &lt;ticket หรือข้อความ requirement&gt;
+ต่อจาก: codebase-summary-kt-springboot (ไฟล์ docs/codebase/CODEBASE.md, Last updated &lt;date&gt;)
+บริบทเพิ่ม:
+- module: &lt;ชื่อ&gt; → อ่าน docs/codebase/summary-&lt;module&gt;.md
+- target version: &lt;version&gt;; legend: &lt;ความหมายของสี&gt;
+คำตอบล่วงหน้า:
+- 🔴: &lt;1 | 2 | 3&gt; ทุกข้อ
+- เก็บ resolved requirement ไว้ที่ .task/&lt;slug&gt;-requirement.md</code></pre></section>
+<section><h2 id="12-แหล่งที่อ่าน">12. แหล่งที่อ่าน</h2>
+<ul><li><code>requirement-version-resolver.skill</code> → <code>SKILL.md</code> (104 บรรทัด)</li><li><code>codebase-summary-kt-springboot.skill</code> → <code>SKILL.md</code> (287 บรรทัด)</li><li><code>dev-workflow.skill</code> → <code>SKILL.md</code> (167 บรรทัด)</li><li><code>dev-workflow-th.skill</code> → <code>SKILL.md</code> (152 บรรทัด, ใช้เทียบในข้อ 10 เท่านั้น)</li><li>ผลจาก <code>skill-inventory.mjs &lt;3 dirs&gt;</code>: handoff <code>CODEBASE.md</code> 1 ทาง, ไม่มีการอ่านก่อนเขียน</li></ul></section>
+<footer>skill-explainer · dev-chain.CHAIN-GUIDE.md</footer>
+</main>
+</div>
+<script>
+document.querySelectorAll("pre").forEach(function(pre){var b=document.createElement("button");b.className="copy";b.type="button";b.textContent="Copy";b.onclick=function(){var t=pre.querySelector("code").innerText;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy"},1200)},function(){var r=document.createRange();r.selectNodeContents(pre);var s=getSelection();s.removeAllRanges();s.addRange(r)})};pre.appendChild(b)});
+var links=[].slice.call(document.querySelectorAll("nav a"));if("IntersectionObserver" in window&&links.length){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.classList.toggle("active",a.getAttribute("href")==="#"+e.target.id)})}})},{rootMargin:"0px 0px -70% 0px"});document.querySelectorAll("h2[id]").forEach(function(h){io.observe(h)})}
+</script>
+</body>
+</html>
