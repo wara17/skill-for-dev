@@ -11,7 +11,8 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT = path.resolve(here, "../../kiritor/skills/skill-explainer/scripts/skill-inventory.mjs");
 const REPO_SKILLS = path.resolve(here, "../../kiritor/skills");
-const { inventory, formatText, main, parseFrontmatter, extractRefs, walk } = await import(SCRIPT);
+const { inventory, formatText, main, parseFrontmatter, extractRefs, walk, normalizePath, samePath, sentences, extractHandoffs, namesSkill, link, formatLinks } =
+  await import(SCRIPT);
 
 function fixture(files) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "inv-"));
@@ -153,4 +154,130 @@ test("real kiritor skills have no broken or unlinked files", () => {
     assert.deepEqual(r.broken, [], `${name} broken`);
     assert.deepEqual(r.unlinked, [], `${name} unlinked`);
   }
+});
+
+test("normalizePath and samePath handle placeholders, globs and folders", () => {
+  assert.equal(normalizePath("./.task/{branch-or-ticket-slug}-ac.md"), ".task/*-ac.md");
+  assert.equal(normalizePath("docs/<a>{b}.md"), "docs/*.md");
+  assert.ok(samePath("CODEBASE.md", "docs/codebase/CODEBASE.md"));
+  assert.ok(samePath("docs/codebase/CODEBASE.md", "CODEBASE.md"));
+  assert.ok(samePath(".task/*-ac.md", ".task/fix-1-ac.md"));
+  assert.ok(!samePath("ACODEBASE.md", "CODEBASE.md"));
+  assert.ok(!samePath(".task/*.md", ".task/a/b.md"));
+});
+
+test("sentences join wrapped lines and carry heading and table context", () => {
+  const s = sentences("## 4. Write\nSome text\nwraps here. Next one.\n\n| File | Content |\n|---|---|\n| `a.md` | x |\n- item");
+  assert.deepEqual(s.map((x) => x.text), ["## 4. Write", "Some text wraps here.", "Next one.", "", "| File | Content |", "|---|---|", "| `a.md` | x |", "- item"]);
+  assert.equal(s[6].ctx, "## 4. Write | File | Content |");
+  assert.equal(s[1].ctx, "## 4. Write");
+});
+
+test("extractHandoffs classifies reads, writes and plain mentions", () => {
+  const md = [
+    "1. Persist: write the checklist to",
+    "   `.task/{slug}-ac.md` as boxes.",
+    "2. Cross-reference against `docs/codebase/CODEBASE.md`.",
+    "3. Follow the command noted in CODEBASE.md's Testing section.",
+    "4. Plan, per README.md and then append to `NOTES.md`.",
+    "Layout: `docs/tree.md` ← overview",
+    "",
+    "See `references/x.md`, `<skill>/scripts/a.mjs`, SKILL.md and https://example.com/a.md.",
+    "",
+    "## Write",
+    "| File | Content |",
+    "|---|---|",
+    "| `docs/out.md` | From the template |",
+    "Then เขียน `th.md` และอ่าน `th-in.md`.",
+  ].join("\n");
+  assert.deepEqual(extractHandoffs(md), {
+    reads: ["CODEBASE.md", "README.md", "docs/codebase/CODEBASE.md", "th-in.md"],
+    writes: [".task/*-ac.md", "NOTES.md", "docs/out.md", "th.md"],
+    mentions: ["docs/tree.md"],
+  });
+});
+
+test("namesSkill matches whole names, plugin prefixes and wildcards", () => {
+  assert.ok(namesSkill("run `requirement-version-resolver` first", "requirement-version-resolver"));
+  assert.ok(namesSkill("use codebase-summary-* for the stack", "codebase-summary-kt"));
+  assert.ok(namesSkill("then dev-workflow", "kiritor:dev-workflow"));
+  assert.ok(!namesSkill("dev-workflow-th only", "dev-workflow"));
+  assert.ok(!namesSkill("nothing here", "x"));
+});
+
+function chainFixture() {
+  return {
+    resolver: fixture({ "SKILL.md": "---\nname: resolver\n---\nFetch the page and print clean text.\n" }),
+    summary: fixture({ "SKILL.md": "---\nname: summary-kt\n---\nScan the repo and write `docs/codebase/CODEBASE.md`.\nUsed by dev-flow.\n" }),
+    dev: fixture({
+      "SKILL.md": "---\nname: dev-flow\n---\nRun `resolver` first.\nRead `CODEBASE.md` (from summary-*) then write `.task/{slug}-ac.md`.\n",
+    }),
+  };
+}
+
+test("link finds calls and handoffs and derives an order", () => {
+  const f = chainFixture();
+  const rs = [inventory(f.dev), inventory(f.summary), inventory(f.resolver)];
+  const l = link(rs);
+  assert.deepEqual(l.order, ["summary-kt", "resolver", "dev-flow"]);
+  assert.deepEqual(l.calls, [
+    { from: "dev-flow", to: "summary-kt" },
+    { from: "dev-flow", to: "resolver" },
+    { from: "summary-kt", to: "dev-flow" },
+  ]);
+  assert.deepEqual(l.handoffs, [{ from: "summary-kt", to: "dev-flow", wrote: "docs/codebase/CODEBASE.md", read: "CODEBASE.md" }]);
+  assert.deepEqual(l.backwards, []);
+  assert.equal(l.cycle, false);
+  const t = formatLinks(l);
+  assert.match(t, /Suggested order[\s\S]*summary-kt → resolver → dev-flow/);
+  assert.match(t, /summary-kt writes `docs\/codebase\/CODEBASE\.md` → dev-flow reads `CODEBASE\.md`/);
+  assert.match(t, /## Read before written[\s\S]*- none/);
+});
+
+test("link keeps a fixed order and flags reads before writes", () => {
+  const f = chainFixture();
+  const l = link([inventory(f.dev), inventory(f.summary)], { ordered: true });
+  assert.deepEqual(l.order, ["dev-flow", "summary-kt"]);
+  assert.equal(l.backwards.length, 1);
+  const t = formatLinks(l);
+  assert.match(t, /Order \(as given\)/);
+  assert.match(t, /⚠️ dev-flow reads `CODEBASE\.md` but summary-kt \(later\) writes it/);
+});
+
+test("link reports cycles, no links, and skips errors", () => {
+  const a = fixture({ "SKILL.md": "---\nname: a\n---\nRead `x.md` and write `y.md`.\n" });
+  const b = fixture({ "SKILL.md": "---\nname: b\n---\nRead `y.md` and write `x.md`.\n" });
+  const l = link([inventory(a), inventory(b), inventory(fixture({}))]);
+  assert.equal(l.cycle, true);
+  assert.deepEqual(l.order, ["a", "b"]);
+  assert.match(formatLinks(l), /cycle/);
+  const none = formatLinks(link([inventory(fixture({ "SKILL.md": "---\nname: p\n---\n" })), inventory(fixture({ "SKILL.md": "---\nname: q\n---\n" }))]));
+  assert.match(none, /## Names another skill\n\n- none/);
+  assert.match(none, /none found/);
+});
+
+test("formatText lists handoff hints", () => {
+  const t = formatText(inventory(chainFixture().dev));
+  assert.match(t, /- reads: CODEBASE\.md/);
+  assert.match(t, /- writes: \.task\/\*-ac\.md/);
+  const t2 = formatText(inventory(fixture({ "SKILL.md": "---\nname: z\n---\nTree: `a.md`\n" })));
+  assert.match(t2, /- reads: none\n- writes: none\n- named only: a\.md/);
+});
+
+test("main with several skills prints each inventory and the links, text and JSON", () => {
+  const f = chainFixture();
+  const out = sink();
+  assert.equal(main([f.dev, f.summary, "--chain"], out), 0);
+  assert.match(out.text, /Skill inventory: dev-flow[\s\S]*Skill inventory: summary-kt[\s\S]*# Links between skills[\s\S]*Order \(as given\)/);
+  const j = sink();
+  assert.equal(main([f.dev, f.summary, "--json"], j), 0);
+  const parsed = JSON.parse(j.text);
+  assert.deepEqual(parsed.skills.map((s) => s.name), ["dev-flow", "summary-kt"]);
+  assert.equal(parsed.skills[0].text, undefined);
+  assert.deepEqual(parsed.links.order, ["summary-kt", "dev-flow"]);
+  const bad = sink();
+  assert.equal(main([f.dev, fixture({})], bad), 1);
+  const single = sink();
+  main([f.dev, "--json"], single);
+  assert.equal(JSON.parse(single.text).text, undefined);
 });

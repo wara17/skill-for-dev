@@ -90,18 +90,20 @@ Rules while writing:
 - Never overwrite. For an existing file, merge; show conflicts and let the user pick.
 - Convention docs describe *this* project: remove sections for tools it does not use, replace example paths with real ones.
 - Point at real code: if a good existing feature exists, name it as the reference example instead of creating `features/_example`.
-- Keep AGENTS.md under ~80 lines. Details go to docs/conventions, linked from AGENTS.md.
+- **Size cap:** the kiritor block (from `<!-- BEGIN:kiritor -->` to `<!-- END:kiritor -->`) is **at most 50 lines**. Over that, move details to `docs/conventions/*` and keep one line in AGENTS.md that points there. Add optional lines only when they apply.
+- The whole AGENTS.md should stay **at most 100 lines**. If content that was already there (user rules, other tools' blocks) pushes it over, do not cut or move it yourself: list it in the report and propose moving it to `docs/conventions/`.
 - In refresh mode, replace only content inside kiritor markers; leave user-written sections alone.
 
 ## 5. Verify
 
 - Every path and command named in the written files exists (planned folders labelled "planned").
+- Count lines: kiritor block ≤ 50 (fix it if not), whole AGENTS.md ≤ 100 (if not, note it for the report).
 - Run the project's type check, lint, `test:coverage` and build if starter code or test setup was added. The coverage gate must pass. Report failures honestly; fix only what this skill wrote.
 - Dry-run the rules: answer this test prompt using only the written files, and show the answer: *"Add a users page with a searchable table and a delete button. Which files go where, how is the list fetched, how is delete done, which tests are needed?"* If the answer is vague, the rules are vague: fix them.
 
 ## 6. Report
 
-Short: mode, final table, files created/changed, commands run and results, open TODOs, and next steps:
+Short: mode, final table, files created/changed, AGENTS.md size (kiritor block / whole file, in lines; ⚠️ with a proposal if the file is over 100), commands run and results, open TODOs, and next steps:
 - ➡️ rows (for example "run the login skill when the backend auth spec is ready").
 - "Uninstall older overlapping skills (nextjs-project-setup, nextjs-antd-setup) once you trust this one, so the AI does not pick two."
 - "Re-run `/kiritor:next-js-starto` after changing UI library, auth model or major Next version."

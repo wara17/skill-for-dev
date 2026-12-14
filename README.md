@@ -71,7 +71,7 @@ trigger phrase ในสองไฟล์คล้ายกันมาก (ต
 | skill | ทำอะไร |
 |---|---|
 | `/kiritor:next-js-starto` | รันครั้งแรกในโปรเจกต์ Next.js เพื่อวางกฎกลาง (AGENTS.md + docs/conventions) ให้ AI และ skill อื่นเขียนโค้ดไปทางเดียวกัน |
-| `/kiritor:skill-explainer` | อ่าน skill อื่นแล้วเขียนคู่มือ: วิธีเรียก, สิ่งที่จะถาม, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ และ template พรอมต์เสริม |
+| `/kiritor:skill-explainer` | อ่าน skill อื่น (ตัวเดียว, หลายตัว หรือหลายตัวที่ทำงานต่อกัน) แล้วเขียนคู่มือ: วิธีเรียก, สิ่งที่จะถาม, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ และ template พรอมต์เสริม |
 
 วิธีติดตั้ง: Claude Code ดู [`kiritor/README-claude.md`](kiritor/README-claude.md) · Copilot ดู [`kiritor/README-copilot.md`](kiritor/README-copilot.md) · ภาพรวมดู [`kiritor/README.md`](kiritor/README.md)
 

@@ -4,6 +4,8 @@
 
 Keep any existing content, especially blocks written by tools (for example Next.js writes `<!-- BEGIN:nextjs-agent-rules -->…<!-- END:nextjs-agent-rules -->` and re-adds it on `next dev`; never remove or edit it). Put this skill's content in its own block so refresh can replace it safely. If AGENTS.md does not exist, create it with only this block.
 
+Size cap: this block ≤ 50 lines (the template below is 37 with every optional line), the whole AGENTS.md ≤ 100 lines. New rules go into `docs/conventions/*` with a one-line pointer here, never as long text in this block.
+
 ```markdown
 <!-- BEGIN:kiritor -->
 <!-- Managed by /kiritor:next-js-starto. Edit freely; re-run to refresh. Decisions: docs/conventions/stack-decisions.md -->
