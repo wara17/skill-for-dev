@@ -22,6 +22,9 @@ claude plugin install kiritor@skill-for-dev
 ```
 /kiritor:next-js-starto
 /kiritor:skill-explainer next-js-starto
+/kiritor:nocode-kt-ia OrderService#cancel
+/kiritor:nocode-kt-change-review
+/kiritor:nocode-next-change-review
 ```
 
 พิมพ์ขอเป็นภาษาธรรมดาก็ได้ เช่น "วางกฎโปรเจกต์ Next ให้หน่อย" Claude จะเลือก skill ให้จาก `description` ของแต่ละตัว
@@ -80,6 +83,18 @@ mkdir -p .claude/skills && unzip kiritor/next-js-starto.skill -d .claude/skills/
 
 ```bash
 mkdir -p .claude/skills && unzip kiritor/skill-explainer.skill -d .claude/skills/
+```
+
+```bash
+mkdir -p .claude/skills && unzip kiritor/nocode-kt-ia.skill -d .claude/skills/
+```
+
+```bash
+mkdir -p .claude/skills && unzip kiritor/nocode-kt-change-review.skill -d .claude/skills/
+```
+
+```bash
+mkdir -p .claude/skills && unzip kiritor/nocode-next-change-review.skill -d .claude/skills/
 ```
 
 - ถ้าจะใช้กับทุกโปรเจกต์ในเครื่อง ให้แตกลง `~/.claude/skills/` แทน

@@ -5,6 +5,9 @@
 | skill | ทำอะไร |
 |---|---|
 | `next-js-starto` | วางกฎกลางให้ AI ในโปรเจกต์ Next.js (ดูหัวข้อถัดไป) |
+| `nocode-kt-ia` | วิเคราะห์ผลกระทบ (Impact Analysis) ของการแก้ในโปรเจกต์ Kotlin + Spring Boot โดยไม่แตะโค้ด: ไฟล์ที่โดน, contract API/DB/topic/config, breaking change, ความเสี่ยงพร้อมเหตุผล, ขนาดงาน, test ที่ต้องเพิ่ม และคำถามที่ต้องถามก่อนเริ่ม (ดู [`nocode-kt-ia`](#kiritornocode-kt-ia)) |
+| `nocode-kt-change-review` | ตรวจโค้ดที่แก้ไปแล้วใน Kotlin + Spring Boot เทียบกับของเดิม โดยไม่แตะโค้ด: เพิ่มอะไร, แตะ function เดิมตรงไหน, งานเดิมพังไหม, API ไหนต้องเทส, contract ที่เปลี่ยน, ดีขึ้นหรือแย่ลง, ทำครบไหม, ควรแก้อย่างไร และพร้อม merge ไหม (ดู [`nocode-kt-change-review`](#kiritornocode-kt-change-review)) |
+| `nocode-next-change-review` | ตรวจโค้ดที่แก้ไปแล้วใน Next.js เทียบกับของเดิม โดยไม่แตะโค้ด: export เดิมที่ถูกแก้, ที่ import ซึ่งยังไม่ได้แก้ตาม, หน้าและ route ที่ต้องเทส (layout ขยายไปทุกหน้าลูก), server/client boundary, rendering และ cache, env, dependency, test และ coverage gate (ดู [`nocode-next-change-review`](#kiritornocode-next-change-review)) |
 | `skill-explainer` | อ่าน skill อื่น (ตัวเดียว, หลายตัวเพื่อเทียบกัน หรือหลายตัวที่ทำงานต่อกัน) แล้วเขียนคู่มือ: วิธีเรียก, สิ่งที่จะถาม, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ และ template พรอมต์เสริม (ดู [`skill-explainer`](#kiritorskill-explainer)) |
 
 จะเพิ่ม skill ใหม่ ดู [เพิ่ม skill ใหม่ใน kiritor](#เพิ่ม-skill-ใหม่ใน-kiritor)
@@ -128,6 +131,125 @@ node kiritor/skills/skill-explainer/scripts/skill-inventory.mjs <skill-a> <skill
 ```bash
 cd kiritor/skills && rm -f ../skill-explainer.skill && zip -r -X ../skill-explainer.skill skill-explainer
 ```
+
+## `/kiritor:nocode-kt-ia`
+
+ทำ Impact Analysis ก่อนลงมือแก้โปรเจกต์ Kotlin + Spring Boot **อ่านอย่างเดียว ไม่แก้ source, test, config หรือ migration และไม่รัน build/test/app** ไฟล์เดียวที่เขียนได้คือรายงาน และเขียนเฉพาะเมื่อใส่ `save`
+
+```
+/kiritor:nocode-kt-ia เพิ่มเหตุผลการยกเลิก order ให้ส่งไปที่ payment ด้วย
+```
+
+```
+/kiritor:nocode-kt-ia OrderService#cancel table:orders depth=3 save
+```
+
+รับได้ทั้งข้อความ requirement, Jira key (ถ้ามี `requirement-version-resolver` จะเรียกให้ก่อน), PR/branch หรือระบุเป้าหมายตรงๆ:
+
+| เขียนแบบนี้ | หมายถึง |
+|---|---|
+| `OrderService` | class / interface / object / enum |
+| `OrderService#cancel` | เฉพาะที่เรียก `.cancel(` และใช้ type นั้น รวม class ที่ implement |
+| `/api/orders` | endpoint (เทียบ prefix ทั้ง class + method mapping) |
+| `table:orders` | ตาราง: `@Table`/`@Entity`, native query, ไฟล์ migration |
+| `config:shop.order.max-items` | config key ใน `application*.yml/properties`, `@Value`, `@ConfigurationProperties` (แสดงแค่ key ไม่แสดงค่า) |
+| `topic:order-created` | `@KafkaListener`, `KafkaTemplate.send`, config |
+
+ขั้นตอน: อ่าน `CODEBASE.md` ถ้ามี (ไม่มีก็รัน index) → แปลง requirement เป็นจุดที่ต้องแก้ → สแกนด้วย `scripts/ia-scan.mjs` → อ่านไฟล์จริงแล้วแยก ต้องแก้ / ต้องตรวจ / ไม่กระทบ → ไล่ checklist ของ Kotlin/Spring (`references/kt-spring-checklist.md`) → ให้คะแนนความเสี่ยงตาม `references/risk-rubric.md` → เขียนรายงานตาม `references/report-template.md`
+
+รายงานมี: TL;DR (ความเสี่ยงรวม, ขนาด S/M/L, breaking ไหม, คำแนะนำ), ไฟล์ที่โดนพร้อม `path:line`, contract, breaking change, data/migration, test ที่ต้องแก้/เพิ่ม, ตารางความเสี่ยง, คำถาม 🔴/🟡 และข้อจำกัด ไม่ประเมินเป็นชั่วโมงหรือวัน
+
+ใส่ `quick` จะได้แบบประเมินคร่าวๆ (30–60 บรรทัด) ไว้ใช้ตอนวางแผนหรือแตกงาน
+
+ใส่ `save` จะบันทึกที่ `.task/{slug}-ia.md` ข้างไฟล์ `.task/{slug}-ac.md` ของ `dev-workflow` และใช้แท็ก 🔴/🟡 แบบเดียวกัน จึงส่งต่อให้ `dev-workflow` ทำต่อได้เลย ถ้าจะถอดหรือ revert feature ให้ใช้ `revert-impact-assessment` แทน
+
+สคริปต์ใช้เองได้:
+
+```bash
+node kiritor/skills/nocode-kt-ia/scripts/ia-scan.mjs <project-root> --index
+```
+
+```bash
+node kiritor/skills/nocode-kt-ia/scripts/ia-scan.mjs <project-root> --seed OrderService#cancel --seed table:orders --depth 2
+```
+
+สคริปต์สแกนด้วย regex ไม่ใช่ compiler จึงอาจพลาด reflection, ชื่อที่ประกอบจาก string และ consumer นอก repo skill จึงให้อ่านไฟล์ยืนยันทุกรายการ มี test 21 ตัวที่ `tests/kiritor/ia-scan.test.mjs` (coverage lines 99%, branches 97%, functions 96%)
+
+## `/kiritor:nocode-kt-change-review`
+
+ตรวจโค้ดที่**แก้ไปแล้ว** เทียบกับของเดิม ใช้คนเดียวได้ ไม่ต้องรัน `nocode-kt-ia` ก่อน **ไม่แก้โค้ด ไม่ commit ไม่ checkout ไม่ stash** วิธีแก้จะเขียนเป็นข้อเสนอในรายงานเท่านั้น และเขียนไฟล์รายงานเฉพาะเมื่อใส่ `save`
+
+| เขียนแบบนี้ | เทียบอะไรกับอะไร |
+|---|---|
+| `branch` | ก่อนแก้ (merge-base กับ base) ↔ ทุก commit ใน branch |
+| `commit=abc123` / `commit=abc123..def456` | commit เดียว หรือเป็นช่วง |
+| `wip` | ก่อนแก้ ↔ โค้ดตอนนี้ (commit แล้ว + ยังไม่ commit + ไฟล์ใหม่ที่ยังไม่ add) |
+| `wip-only` | commit ล่าสุด ↔ เฉพาะที่ยังไม่ commit |
+| `pr=42` | base ของ PR ↔ head ของ PR |
+| ไม่ใส่ | ดูสถานะ git แล้วเลือกให้ ถ้ามีทั้งงานที่ commit แล้วและที่ยังไม่ commit จะถามครั้งเดียว (แนะนำ `wip`) |
+
+"ก่อนแก้" นับจาก merge-base ไม่ใช่ปลาย main งานคนอื่นที่ merge เข้า main ระหว่างนั้นจึงไม่โผล่มา เปลี่ยน base ได้ด้วย `base=develop`
+
+```
+/kiritor:nocode-kt-change-review
+```
+
+```
+/kiritor:nocode-kt-change-review branch JIRA-123 save
+```
+
+รายงานมี:
+- **งานเดิมยังทำงานได้ไหม:** function เดิมที่ถูกแก้ (signature, annotation, เนื้อใน) เปลี่ยนจากเดิมอย่างไร ตั้งใจหรือเปล่า caller ไหน**ยังไม่ได้แก้ตาม** function หรือ class ที่ลบแต่ยังมีคนเรียก และ test เดิมที่ถูกลบหรือลด assertion
+- **API ที่ต้องเทส:** endpoint REST/GraphQL ที่วิ่งไปถึงโค้ดที่ถูกแก้ แยก `direct` (handler เรียกตรง) กับ `possible` (ผ่านชั้นอื่น) บอกว่ามี test ครอบหรือยัง และควรลองเคสอะไร รวม listener และ job ด้วย
+- **contract ก่อน → หลัง:** endpoint ที่เพิ่มหรือลบ, entity (เตือนถ้าแก้ entity แต่ไม่มี migration), config key, topic, GraphQL schema, build file
+- **ดีขึ้นหรือแย่ลง** ทีละด้านตาม `references/review-axes.md` พร้อมหลักฐาน โดยแยกปัญหาเดิมที่มีอยู่ก่อนแล้วออกมา
+- **ทำครบไหม:** เทียบกับ AC (`.task/{slug}-ac.md`) และ IA (`.task/{slug}-ia.md`) ถ้ามี แยกเป็น ขาด / เกิน / ความเสี่ยงที่ IA เตือนไว้
+- **ความเสี่ยง, วิธีแก้** (ต้องแก้ก่อน merge / ควรแก้ / แก้ได้ก็ดี) และ**คำตัดสิน**
+
+`run-tests` (เลือกเปิด): รัน test ใน `git worktree` ชั่วคราว แล้วเอา test ของ base มารันกับโค้ดใหม่ เพื่อดูว่างานเดิมยังผ่านไหม ใช้ได้กับ `branch`, `commit` และ `pr` เท่านั้น
+
+`save` จะบันทึกที่ `.task/{slug}-review.md`
+
+สคริปต์ใช้เองได้:
+
+```bash
+node kiritor/skills/nocode-kt-change-review/scripts/change-review.mjs <repo> --mode branch
+```
+
+`scripts/git-range.mjs` (ส่วนเลือกช่วงที่เทียบ) ใช้ร่วมกับ `nocode-next-change-review` ส่วน `scripts/ia-scan.mjs` และ `references/risk-rubric.md` เป็นสำเนาจาก `nocode-kt-ia` (ไฟล์ `.skill` แต่ละตัวจะได้ใช้ได้ครบในตัวเอง) ถ้าแก้ไฟล์ใน `nocode-kt-ia` ให้ copy มาทับด้วย มี test คอยเช็คว่าสองฝั่งเหมือนกัน มี test 19 ตัวที่ `tests/kiritor/change-review.test.mjs` ใช้ git repo จริง (coverage lines 100%, branches 96%, functions 100%)
+
+## `/kiritor:nocode-next-change-review`
+
+ตัวคู่ของ `nocode-kt-change-review` สำหรับ Next.js (App Router และ Pages Router, TS และ JS) ใช้โหมดเทียบชุดเดียวกัน (`branch`, `commit=`, `wip`, `wip-only`, `pr=`, ไม่ใส่ = เลือกให้) **ไม่แก้โค้ด ไม่ติดตั้งแพ็กเกจในโปรเจกต์ ไม่ commit ไม่ checkout**
+
+```
+/kiritor:nocode-next-change-review
+```
+
+```
+/kiritor:nocode-next-change-review branch run-checks save
+```
+
+ต่างจากตัว Kotlin ตรงที่หาผลกระทบผ่าน **import graph** (อ่าน `tsconfig` paths, re-export, `index`, namespace และ dynamic import) แล้วไล่ขึ้นไปจนถึงหน้า, route handler, server action และ middleware รายงานมี:
+
+- **ของเดิมยังทำงานได้ไหม:** export ที่ signature หรือเนื้อในเปลี่ยน หรือเลิก export, ที่ import ซึ่ง**ยังไม่ได้แก้ตาม**, export ที่ลบแต่ยังมีคน import
+- **หน้าและ route ที่ต้องเทส:** `direct` / `possible` พร้อม test ที่ครอบ (test ที่ import ไฟล์นั้น หรือ e2e ที่เรียก path นั้น) แก้ `layout.tsx` จะลิสต์ทุกหน้าใต้ layout ให้ และแก้ middleware จะบอกว่าโดนทุก route ที่ matcher ครอบ
+- **contract:** หน้าและ route handler ที่เพิ่มหรือลบ, method ที่เปลี่ยน, server action (มี validation / auth check / revalidate ไหม), matcher ของ middleware ก่อน → หลัง, `next.config`
+- **server / client boundary:** client component อ่าน env ที่ไม่ใช่ `NEXT_PUBLIC_`, import ของฝั่ง server (รวมผ่านไฟล์ที่มี `server-only`), `'use server'` export ที่ไม่ใช่ async
+- **rendering และ cache:** หน้าที่กลายเป็น dynamic เพราะเพิ่ม `cookies()`/`headers()`, route segment config, `fetch` cache, TanStack Query key, `metadata`
+- **env (ชื่อเท่านั้น) และ dependency:** major/minor/patch, แพ็กเกจหลัก (`next`, `react`, `typescript`), version ที่ไม่ล็อก
+- **test และ coverage gate:** test ที่ถูกลบ ถูกลด `expect` หรือเพิ่ม `.skip`/`.only`, threshold ที่ลดลง, `exclude` หรือ ignore pragma ที่เพิ่มเข้ามา
+- ไล่ checklist ของ Next และให้คะแนนดีขึ้นหรือแย่ลง โดยเทียบกับ `AGENTS.md` และ `docs/conventions/` ที่ `next-js-starto` สร้างไว้
+
+`run-checks` (เลือกเปิด): ใน `git worktree` ชั่วคราว ติดตั้งตาม lockfile แล้วรัน `tsc --noEmit`, lint, test:coverage และ build จากนั้นเอา test ของ base มารันกับโค้ดใหม่ TypeScript error จะเป็นรายการที่ import พังแบบแม่นยำ ใช้ได้กับ `branch`, `commit` และ `pr`
+
+`save` จะบันทึกที่ `.task/{slug}-review.md`
+
+```bash
+node kiritor/skills/nocode-next-change-review/scripts/next-review.mjs <app-root> --mode branch
+```
+
+`scripts/git-range.mjs` เป็นสำเนาเดียวกับใน `nocode-kt-change-review` มี test เช็คว่าเหมือนกัน มี test 19 ตัวที่ `tests/kiritor/next-review.test.mjs` ใช้ git repo จริง (coverage lines 100%, branches 95%, functions 100%)
 
 ## เพิ่ม skill ใหม่ใน kiritor
 
