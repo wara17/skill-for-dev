@@ -16,7 +16,7 @@ Flow: **Range → Context → Scan → Old code still works? → API to test →
 
 ## Hard rules
 
-- **No code changes.** Never edit, create, delete, stage, commit, stash, reset or check out anything in the user's working tree. Allowed: reading files, read-only git (`diff`, `log`, `show`, `merge-base`, `status`, `fetch` into a new ref), and `<skill>/scripts/change-review.mjs` / `<skill>/scripts/ia-scan.mjs` (a copy of the scanner in `nocode-kt-ia`, kept identical by a test).
+- **No code changes.** Never edit, create, delete, stage, commit, stash, reset or check out anything in the user's working tree. Allowed: reading files, read-only git (`diff`, `log`, `show`, `merge-base`, `status`, `fetch` into a new ref), and `<skill>/scripts/change-review.mjs` / `<skill>/scripts/ia-scan.mjs` (a copy of the scanner in `nocode-kt-ia`, kept identical by a test). `<skill>/scripts/git-range.mjs` holds the range logic shared with `nocode-next-change-review`.
 - Fixes are **suggestions in the report** (what to change, where, an example snippet), never applied.
 - Tests run only with `run-tests`, and only in a temporary `git worktree` (step 4b). Never run the app, migrations or anything that writes to a shared database.
 - Never print secret values: config is reported as keys only.
