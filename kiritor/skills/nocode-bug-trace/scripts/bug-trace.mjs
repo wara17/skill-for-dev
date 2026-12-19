@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Read-only bug tracing for Kotlin / Spring Boot and Next.js repos, used by nocode-bug-trace.
-// Usage: node bug-trace.mjs <repo> (--trace <file> | --text "<error>" | -) [--stack auto|kotlin|next]
+// Read-only bug tracing for Kotlin / Spring Boot, Next.js and Go repos, used by nocode-bug-trace.
+// Usage: node bug-trace.mjs <repo> (--trace <file> | --text "<error>" | -) [--stack auto|kotlin|next|go]
 //                           [--since <date>] [--until <date>] [--good <ref>] [--bad <ref>] [--frames N] [--json]
-// Input: a stack trace, log excerpt or error message (JVM, Kotlin, Node, browser, Next dev overlay or server log).
+// Input: a stack trace, log excerpt or error message (JVM, Kotlin, Node, browser, Next dev overlay or server log, Go panic or go test output).
 // Prints: the error chain and root cause; frames in this repo mapped to files and lines (framework frames
 // counted, not listed); known error patterns with likely causes; where the message text is thrown in the
 // code; code, enclosing function and git blame at each frame; commits that changed those lines and files;
@@ -19,11 +19,26 @@ import { matchPatterns } from "./patterns.mjs";
 import { indexProject, resolveSeed } from "./ia-scan.mjs";
 import { buildGraph, importersOf, entriesFrom, routeOf, routeRoots } from "./next-review.mjs";
 
-const IGNORE = new Set(["node_modules", ".next", ".git", "build", "out", "dist", "target", ".gradle", "coverage", ".idea", ".turbo", ".vercel"]);
-const SRC = /\.(kt|kts|java|tsx?|jsx?|mjs|cjs|mts|cts)$/;
+const IGNORE = new Set(["node_modules", ".next", ".git", "build", "out", "dist", "target", ".gradle", "coverage", ".idea", ".turbo", ".vercel", "vendor"]);
+const SRC = /\.(kt|kts|java|tsx?|jsx?|mjs|cjs|mts|cts|go)$/;
 const JVM_FRAMEWORK = /^(java|javax|jakarta|jdk|sun|com\.sun|kotlin|kotlinx|org\.springframework|org\.hibernate|org\.apache|org\.postgresql|com\.mysql|com\.zaxxer|com\.fasterxml|io\.netty|reactor|io\.micrometer|io\.github\.resilience4j|feign|okhttp3|retrofit2|org\.junit|org\.mockito|io\.mockk|ch\.qos|org\.slf4j|net\.bytebuddy|org\.flywaydb|liquibase|org\.aspectj|io\.undertow|org\.eclipse\.jetty|io\.grpc|com\.google|org\.jboss|graphql|com\.netflix|io\.opentelemetry|io\.ktor)\./;
 const JS_FRAMEWORK = /(^|\/)(node_modules|node:|internal\/|next\/dist|react-dom|react-server-dom|scheduler\/|webpack\/runtime|<anonymous>|\[native code\])/;
+const GO_FRAMEWORK_FILE = /(^|\/)(usr\/local\/go|go\/src|pkg\/mod|vendor|_\/GOROOT)\/|^\$?GOROOT/;
+const GO_FRAMEWORK_FN = /^(runtime|testing|reflect|sync|syscall|os|io|bufio|context|internal\/\w+|net(\/\w+)*|database\/sql|encoding\/\w+|fmt|strconv)\./;
+const GO_FILE_LINE = /^(\S+\.go):(\d+)(?: \+0x[0-9a-f]+)?$/;
 const uniq = (a) => [...new Set(a)];
+
+// main.(*OrderService).Cancel(0x0, 0x2a) → { pkg: "main", fn: "Cancel" }; closures and goroutine wrappers drop to their function.
+export function goFn(raw) {
+  const call = raw.replace(/^created by\s+/, "").replace(/\s+in goroutine \d+$/, "").replace(/\([^()]*\)$/, "");
+  const slash = call.lastIndexOf("/");
+  const dir = slash >= 0 ? call.slice(0, slash + 1) : "";
+  const rest = call.slice(slash + 1).replace(/\[[^\]]*\]/g, "");
+  const dot = rest.indexOf(".");
+  const pkg = dir + (dot >= 0 ? rest.slice(0, dot) : rest);
+  const parts = (dot >= 0 ? rest.slice(dot + 1) : "").split(".").filter((x) => x && !/^(func\d+|gowrap\d+|\d+|deferwrap\d+)$/.test(x));
+  return { pkg, fn: (parts.pop() || "").replace(/^\(\*?|\)$/g, ""), recv: (parts.pop() || "").replace(/^\(\*?|\)$/g, "") };
+}
 
 export function walk(root) {
   const out = [];
@@ -42,11 +57,13 @@ export function walk(root) {
 export function detectStack(root, text) {
   const jvm = /^\s*at\s+[\w$.]+\.[\w$<>]+\([\w$.]+\.(kt|java):\d+\)/m.test(text) || /\b(Exception|Error)\b.*\n\s*at [\w$.]+\(/.test(text) && /\.(kt|java):\d+\)/.test(text);
   const js = /\.(tsx?|jsx?|mjs|cjs):\d+:\d+/.test(text) || /webpack-internal|\.next\/|node_modules|digest/.test(text);
+  if (/^goroutine \d+ \[|^\s*\S+\.go:\d+( \+0x[0-9a-f]+)?$|^(panic|fatal error): /m.test(text) && !jvm) return "go";
   if (jvm && !js) return "kotlin";
   if (js && !jvm) return "next";
   const has = (f) => fs.existsSync(path.join(root, f));
   const kt = has("build.gradle.kts") || has("build.gradle") || has("pom.xml");
   const nx = ["next.config.js", "next.config.mjs", "next.config.ts", "next.config.cjs"].some(has);
+  if (has("go.mod") && !kt && !nx) return "go";
   if (kt && !nx) return "kotlin";
   if (nx && !kt) return "next";
   if (/\b[a-z]+(\.[a-z]+)+\.[A-Z]\w*(Exception|Error)\b/.test(text)) return "kotlin";
@@ -54,17 +71,37 @@ export function detectStack(root, text) {
   return "unknown";
 }
 
-// Errors (with causes) and frames from a JVM or JavaScript stack trace or log.
+// Errors (with causes) and frames from a JVM, JavaScript or Go stack trace or log.
 export function parseTrace(text) {
   const errors = [];
   const frames = [];
   let digest = (/digest[:\s=]+['"]?([\w-]+)/i.exec(text) || [])[1] || "";
   let causeIdx = 0;
+  let prev = "";
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.replace(/^\s*(\[[^\]]*\]\s*)*(\d{4}-\d\d-\d\d[T ][\d:.,]+\S*\s+)?(ERROR|WARN|INFO|DEBUG)?\s*/, (m) => m.replace(/\S/g, " "));
     const t = line.trim();
     if (!t) continue;
+    const before = prev;
+    prev = t;
     let m;
+    if ((m = GO_FILE_LINE.exec(t))) {
+      const caller = /\)$/.test(before) && !GO_FILE_LINE.test(before) ? before : "";
+      const g = caller ? goFn(caller) : { pkg: "", fn: "", recv: "" };
+      frames.push({ raw: `${caller} ${t}`.trim(), lang: "go", cls: g.pkg, fn: g.fn, recv: g.recv, file: m[1], line: Number(m[2]), cause: causeIdx, framework: GO_FRAMEWORK_FILE.test(m[1]) || GO_FRAMEWORK_FN.test(caller.replace(/^created by\s+/, "")) });
+      continue;
+    }
+    if ((m = /^(\S+_test\.go):(\d+):\s*(.*)$/.exec(t))) {
+      frames.push({ raw: t, lang: "go", cls: "", fn: "", recv: "", file: m[1], line: Number(m[2]), cause: causeIdx, framework: false });
+      if (!errors.length) errors.push({ type: "test failure", message: m[3].trim(), causedBy: false, suppressed: false });
+      continue;
+    }
+    if ((m = /^(panic|fatal error):\s*(.*?)(?:\s*\[recovered\])?$/.exec(t))) {
+      // A re-panic prints the original first ("panic: X [recovered]"), so the first one stays the root cause.
+      errors.push({ type: m[1], message: m[2].trim(), causedBy: false, suppressed: false });
+      continue;
+    }
+    if (/^goroutine \d+ \[/.test(t) || /^--- FAIL:/.test(t)) continue;
     if ((m = /^at\s+(?:[\w.-]+\/+)?([\w$.<>-]+)\.([\w$<>-]+)\(([^)]*)\)\s*(~?\[.*\])?$/.exec(t)) && !/:\d+:\d+\)?$/.test(t)) {
       const [, cls, fn, loc] = m;
       const fl = /^([\w$.-]+\.(?:kt|java|kts|scala|groovy)):(\d+)$/.exec(loc);
@@ -180,6 +217,7 @@ const oneLiner = (l) => (l.match(/\{/g) || []).length === (l.match(/\}/g) || [])
 export function enclosing(text, line) {
   const lines = text.split("\n");
   const res = [
+    /\bfunc\s+(?:\([^)]*\)\s*)?(\w+)\s*[[(]/,
     /\bfun\s+(?:<[^>]*>\s*)?(?:[\w.?<>]+\.)?(\w+)\s*\(/,
     /\bfunction\s*\*?\s*(\w+)\s*\(/,
     /\b(?:const|let|var)\s+(\w+)\s*(?::[^=]+)?=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*(?::[^=]+)?=>|\w+\s*=>)/,
@@ -366,6 +404,18 @@ export function analyze(root, text, opts = {}) {
         }
         blast.entries = uniq(eps);
       }
+    } else if (/\.go$/.test(first.rel)) {
+      const name = first.enclosing.name || first.fn;
+      blast.seed = `${first.rel}#${name || "?"}`;
+      if (name) {
+        const hits = (git(root, ["grep", "-n", "-E", `\\b${name}\\(`, "--", "*.go"]) || "").split("\n").filter(Boolean).map((l) => /^(.+?):(\d+):(.*)$/.exec(l)).filter((x) => x && !/^\s*func\b/.test(x[3]));
+        const files = uniq(hits.map((h) => h[1]));
+        blast.callers = files.filter((f) => !f.endsWith("_test.go"));
+        const dir = path.posix.dirname(first.rel);
+        const sameDirTests = walk(root).filter((f) => f.endsWith("_test.go") && path.posix.dirname(f) === dir && new RegExp(`\\b${name}\\b`).test(fs.readFileSync(path.join(root, f), "utf8")));
+        blast.tests = uniq([...files.filter((f) => f.endsWith("_test.go")), ...sameDirTests]);
+        blast.entries = uniq([first.rel, ...blast.callers].filter((f) => fs.existsSync(path.join(root, f)) && /http\.ResponseWriter|\*gin\.Context|echo\.Context|\*fiber\.Ctx|\bcontext\.Context, \w+ \*\w+(Request|Req)\b|sarama\.|kafka\.Message|cron\./.test(fs.readFileSync(path.join(root, f), "utf8"))).map((f) => `handler/consumer file ${f}`));
+      }
     } else if (/\.[cm]?[jt]sx?$/.test(first.rel)) {
       const graph = buildGraph(root);
       const name = first.enclosing.name || first.fn.split(".").pop();
@@ -417,7 +467,7 @@ export function formatText(root, r) {
   sec("Commits that added or removed names from the message", r.pickaxe.map((p) => `"${p.token}" (${p.scope}): ${p.commits.map((c) => `${c.short} ${c.date} ${c.summary}`).join(" | ")}`));
   sec("Suspect commits (ranked)", r.suspects.map((s, i) => `${i + 1}. ${s.short} ${s.date} ${s.author} — ${s.summary}  [score ${s.score}] because: ${s.why.slice(0, 4).join("; ")}${s.why.length > 4 ? ` +${s.why.length - 4} more` : ""}`));
   L();
-  L(`## Same code path${r.blast.seed ? ` (${r.blast.seed})` : ""}`);
+  L(`## Same code path${r.blast.seed ? ` (${r.blast.seed})` : ""}${r.stack === "go" ? " — Go: found by name with git grep, not type-checked" : ""}`);
   L(`- other callers: ${r.blast.callers.length ? r.blast.callers.join(", ") : "none found"}`);
   L(`- entry points reaching it: ${r.blast.entries.length ? r.blast.entries.join(", ") : "none found"}`);
   L(`- tests touching it: ${r.blast.tests.length ? r.blast.tests.join(", ") : "NONE"}`);
@@ -450,7 +500,7 @@ export function parseArgs(argv) {
   return a;
 }
 
-const USAGE = "Usage: node bug-trace.mjs <repo> (--trace <file> | --text \"<error>\" | -) [--stack auto|kotlin|next] [--since <date>] [--until <date>] [--good <ref>] [--bad <ref>] [--frames N] [--json]\n";
+const USAGE = "Usage: node bug-trace.mjs <repo> (--trace <file> | --text \"<error>\" | -) [--stack auto|kotlin|next|go] [--since <date>] [--until <date>] [--good <ref>] [--bad <ref>] [--frames N] [--json]\n";
 
 export function main(argv = process.argv.slice(2), out = process.stdout, readStdin = () => fs.readFileSync(0, "utf8")) {
   const a = parseArgs(argv);

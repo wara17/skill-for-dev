@@ -1,7 +1,7 @@
 ---
 name: nocode-bug-trace
-description: "Trace a bug from a pasted stack trace, log excerpt, error message or production digest to the code and the commit that most likely caused it, without editing anything. Works for Kotlin / Spring Boot (JVM traces, Java too) and Next.js (Node, browser, dev overlay, webpack/Turbopack and .next paths); other languages get the git-only part (message search, blame, pickaxe). Reports the root cause in the exception chain, the failing line and function, git blame and the history of those lines, where the message is thrown, suspect commits ranked with reasons, known error patterns with likely causes, other callers and endpoints/routes on the same path to retest, tests that cover it, a fix, the test to add, and a git bisect command to run yourself. Read-only: never runs the app, never connects to logs or production, writes only the report and only with `save`. Use for \"หาสาเหตุ bug\", \"error นี้มาจากไหน\", \"ใครแก้ตรงนี้\", \"commit ไหนทำพัง\", \"trace this stack trace\", \"why does this NPE / TypeError happen\", \"digest error in prod\"."
-argument-hint: "<stack trace | log | error message> [stack=kotlin|next] [since=<date>] [until=<date>] [good=<ref>] [bad=<ref>] [run-tests] [save] [JIRA-KEY]"
+description: "Trace a bug from a pasted stack trace, log excerpt, error message or production digest to the code and the commit that most likely caused it, without editing anything. Works for Kotlin / Spring Boot (JVM traces, Java too), Next.js (Node, browser, dev overlay, webpack/Turbopack and .next paths) and Go (panics, fatal errors, go test output; callers found by name); other languages get the git-only part (message search, blame, pickaxe). Reports the root cause in the exception chain, the failing line and function, git blame and the history of those lines, where the message is thrown, suspect commits ranked with reasons, known error patterns with likely causes, other callers and endpoints/routes on the same path to retest, tests that cover it, a fix, the test to add, and a git bisect command to run yourself. Read-only: never runs the app, never connects to logs or production, writes only the report and only with `save`. Use for \"หาสาเหตุ bug\", \"error นี้มาจากไหน\", \"ใครแก้ตรงนี้\", \"commit ไหนทำพัง\", \"trace this stack trace\", \"why does this NPE / TypeError / Go panic happen\", \"digest error in prod\"."
+argument-hint: "<stack trace | log | error message> [stack=kotlin|next|go] [since=<date>] [until=<date>] [good=<ref>] [bad=<ref>] [run-tests] [save] [JIRA-KEY]"
 ---
 
 # Bug Trace (no code)
@@ -25,7 +25,7 @@ Flow: **Input → Context → Trace (script) → Read the failing code → Cause
 
 ## 0. Input
 
-Accept any of: a full stack trace (best), a log excerpt, a single error message, a browser console error, a Next `digest`, a failing test output, or a description ("กดยกเลิก order แล้ว 500").
+Accept any of: a full stack trace (best), a log excerpt, a single error message, a browser console error, a Next `digest`, a Go `panic:` with its goroutine dump, a failing test output (JUnit, Jest/Vitest, `go test`), or a description ("กดยกเลิก order แล้ว 500").
 
 Ask once, only if missing and needed:
 - The **full** trace if only the first line was pasted (the root cause is usually the last `Caused by:`).
@@ -44,25 +44,25 @@ Read, if present: `docs/codebase/CODEBASE.md` (from the codebase-summary skills)
 Save the pasted text to a file in your scratchpad (not in the repo), then:
 
 ```bash
-node <skill>/scripts/bug-trace.mjs <repo-root> --trace <file> [--stack auto|kotlin|next] [--since <date>] [--until <date>] [--good <ref>] [--bad <ref>] [--frames 5] [--json]
+node <skill>/scripts/bug-trace.mjs <repo-root> --trace <file> [--stack auto|kotlin|next|go] [--since <date>] [--until <date>] [--good <ref>] [--bad <ref>] [--frames 5] [--json]
 ```
 
-`--text "<message>"` or `-` (stdin) also work. Run it on the module/app root that the trace belongs to (the folder with `build.gradle.kts`/`pom.xml` or `next.config.*`).
+`--text "<message>"` or `-` (stdin) also work. Run it on the module/app root that the trace belongs to (the folder with `build.gradle.kts`/`pom.xml`, `next.config.*` or `go.mod`).
 
 It prints:
 - **Error**: every exception in the chain and the root cause (last `Caused by:`), the digest if any.
 - **Known patterns**: matches from `<skill>/scripts/patterns.mjs` with likely causes and what to check.
-- **Frames in this repo**: framework frames (Spring, Hibernate, Jackson, Netty, Next, React, node_modules, proxies) are counted, not listed. Each app frame is mapped to a file (JVM: package + file name; JS: webpack-internal, Turbopack `[project]`, absolute and `file://` paths, `.next/server` route files) with the code around the line, the enclosing function, `git blame` of the line and its neighbours, the commits that changed that line (`git log -L`) and the file. Compiled or guessed files are marked **line not reliable**.
+- **Frames in this repo**: framework frames (Spring, Hibernate, Jackson, Netty, Next, React, node_modules, proxies, Go runtime/stdlib/`GOROOT`/`pkg/mod`) are counted, not listed. Each app frame is mapped to a file (JVM: package + file name; JS: webpack-internal, Turbopack `[project]`, absolute and `file://` paths, `.next/server` route files; Go: the function/file line pairs of the goroutine dump, closures `.func1` folded into their function) with the code around the line, the enclosing function, `git blame` of the line and its neighbours, the commits that changed that line (`git log -L`) and the file. Compiled or guessed files are marked **line not reliable**.
 - **Unmapped app frames**: frames that look like app code but are not in this repo (another service, a shared library, minified code).
 - **Where the message is thrown**: literal parts of the message (ids and numbers removed) found with `git grep`, with who last changed that line.
 - **Pickaxe**: commits that added or removed names quoted in the message (`git log -S`).
 - **Suspect commits (ranked)** with the reasons behind each score. The repo's first commit is halved (it added everything).
-- **Same code path**: for Kotlin, other callers of `Class#method` and the endpoints, listeners and jobs that reach it (shared `ia-scan.mjs`); for Next, importers of the function and the pages, route handlers, layouts and middleware that reach it (shared `next-review.mjs`); tests that touch it.
+- **Same code path**: for Kotlin, other callers of `Class#method` and the endpoints, listeners and jobs that reach it (shared `ia-scan.mjs`); for Next, importers of the function and the pages, route handlers, layouts and middleware that reach it (shared `next-review.mjs`); for Go, files that call the function by name (`git grep`, not type-checked) and which of them are HTTP handlers or consumers; tests that touch it (for Go also `_test.go` files in the same package that name it).
 - **Bisect**: a command block when `--good` is given.
 
 It is regex parsing plus git. Treat every line as a lead and confirm by reading.
 
-Other languages (Python, Go, PHP, ...): the frame mapping, patterns and same-path parts do not apply; the message search, blame and pickaxe still do. Map frames by hand from the trace and use `git blame -L` / `git log -L` the same way.
+Other languages (Python, PHP, Ruby, ...): the frame mapping, patterns and same-path parts do not apply; the message search, blame and pickaxe still do. Map frames by hand from the trace and use `git blame -L` / `git log -L` the same way.
 
 ## 3. Read the failing code
 
@@ -74,7 +74,7 @@ For the first app frame under the root cause (then the next one or two):
 
 ## 4. Causes
 
-Use the matched patterns and the catalogue: `references/kotlin-bugs.md` or `references/next-bugs.md`, one section per pattern id with how to confirm and the usual fix. List 1–4 candidate causes. For each, the evidence (code, data shape, config key, commit) and the status. Prefer the cause that explains **all** of the error (type, message, the frame where it fails, and "always vs sometimes").
+Use the matched patterns and the catalogue: `references/kotlin-bugs.md`, `references/next-bugs.md` or `references/go-bugs.md`, one section per pattern id with how to confirm and the usual fix. List 1–4 candidate causes. For each, the evidence (code, data shape, config key, commit) and the status. Prefer the cause that explains **all** of the error (type, message, the frame where it fails, and "always vs sometimes").
 
 Data problems are real causes: if the code is correct only for data that the system can produce otherwise (missing row, old records without a new field, a client sending another shape), say so.
 
@@ -108,7 +108,7 @@ From the script's "Same code path", confirm by reading which callers pass the sa
 
 ### 7b. `run-tests` (optional)
 
-Only with `run-tests`. Create `git worktree add <scratchpad>/kiritor-bug-<short-sha> <bad or HEAD>`, run only the tests listed under "tests touching it" (Gradle: `./gradlew test --tests '<Class>'`; Next: the project's test runner with the file path) and report pass/fail. A passing test means the tests miss the case: that is the test to add. Remove the worktree at the end (`git worktree remove --force <path>`), even on failure. Uncommitted work cannot be copied into a worktree without touching the user's tree: for "not committed yet" bugs, say so and skip.
+Only with `run-tests`. Create `git worktree add <scratchpad>/kiritor-bug-<short-sha> <bad or HEAD>`, run only the tests listed under "tests touching it" (Gradle: `./gradlew test --tests '<Class>'`; Next: the project's test runner with the file path; Go: `go test ./<pkg> -run '<TestName>'`, add `-race` for race or concurrent-map bugs) and report pass/fail. A passing test means the tests miss the case: that is the test to add. Remove the worktree at the end (`git worktree remove --force <path>`), even on failure. Uncommitted work cannot be copied into a worktree without touching the user's tree: for "not committed yet" bugs, say so and skip.
 
 ## 8. Test to add
 

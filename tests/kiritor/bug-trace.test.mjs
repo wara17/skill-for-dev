@@ -380,7 +380,7 @@ test("patterns: every entry is well formed and matching respects the stack", () 
   const ids = new Set();
   for (const p of PATTERNS) {
     assert.ok(p.id && p.title && p.check && p.causes.length, p.id);
-    assert.ok(["kotlin", "next", "any"].includes(p.stack), p.id);
+    assert.ok(["kotlin", "next", "go", "any"].includes(p.stack), p.id);
     assert.ok(!ids.has(p.id), `duplicate ${p.id}`);
     ids.add(p.id);
   }
@@ -451,6 +451,108 @@ test("shared files are identical to their source skills", () => {
 });
 
 test("every pattern id has a section in the reference catalogues", () => {
-  const refs = ["kotlin-bugs.md", "next-bugs.md"].map((f) => fs.readFileSync(path.join(SKILLS, "nocode-bug-trace/references", f), "utf8")).join("\n");
+  const refs = ["kotlin-bugs.md", "next-bugs.md", "go-bugs.md"].map((f) => fs.readFileSync(path.join(SKILLS, "nocode-bug-trace/references", f), "utf8")).join("\n");
   for (const p of PATTERNS) assert.match(refs, new RegExp(`^## ${p.id}$`, "m"), p.id);
+});
+
+// ---------- Go fixture ----------
+const GO = {
+  "go.mod": "module example.com/shop\n\ngo 1.22\n",
+  "internal/order/service.go": `package order
+
+type Service struct{ repo Repo }
+
+func (s *Service) Cancel(id int64) error {
+\to, err := s.repo.Get(id)
+\t_ = err
+\to.Status = "CANCELLED"
+\treturn nil
+}
+`,
+  "internal/order/repo.go": "package order\n\ntype Order struct{ Status string }\ntype Repo interface{ Get(id int64) (*Order, error) }\n",
+  "internal/http/handler.go": `package http
+
+import (
+\tnethttp "net/http"
+\t"example.com/shop/internal/order"
+)
+
+func CancelHandler(svc *order.Service) nethttp.HandlerFunc {
+\treturn func(w nethttp.ResponseWriter, r *nethttp.Request) {
+\t\tsvc.Cancel(1)
+\t}
+}
+`,
+  "internal/order/service_test.go": "package order\n\nimport \"testing\"\n\nfunc TestCancel(t *testing.T) { (&Service{}).Cancel(1) }\n",
+};
+const GO_PANIC = `panic: runtime error: invalid memory address or nil pointer dereference [recovered]
+\tpanic: again
+[signal SIGSEGV: segmentation violation code=0x1 addr=0x0 pc=0x4a1b2c]
+
+goroutine 7 [running]:
+runtime.gopanic({0x5c1e40, 0x7a3b10})
+\t/usr/local/go/src/runtime/panic.go:770 +0x132
+example.com/shop/internal/order.(*Service).Cancel(0xc000010000, 0x2a)
+\t/home/dev/shop/internal/order/service.go:8 +0x1d
+example.com/shop/internal/http.CancelHandler.func1({0x6b2f60, 0xc0001a0000}, 0xc0001b2000)
+\t/home/dev/shop/internal/http/handler.go:10 +0x25
+net/http.HandlerFunc.ServeHTTP(0xc000012345, {0x6b2f60, 0xc0001a0000}, 0xc0001b2000)
+\t/usr/local/go/src/net/http/server.go:2166 +0x29
+created by net/http.(*Server).Serve in goroutine 1
+\t/usr/local/go/src/net/http/server.go:3285 +0x4b4
+exit status 2
+`;
+
+test("goFn: receivers, closures, generics, created-by", () => {
+  assert.deepEqual(m.goFn("example.com/shop/internal/order.(*Service).Cancel(0xc0, 0x2a)"), { pkg: "example.com/shop/internal/order", fn: "Cancel", recv: "Service" });
+  assert.equal(m.goFn("main.main()").fn, "main");
+  assert.equal(m.goFn("example.com/x/http.CancelHandler.func1.2({0x1, 0x2})").fn, "CancelHandler");
+  assert.equal(m.goFn("example.com/x/q.Map[...](0x1)").fn, "Map");
+  assert.equal(m.goFn("created by example.com/x/w.(*Pool).Start in goroutine 1").fn, "Start");
+  assert.deepEqual(m.goFn("main"), { pkg: "main", fn: "", recv: "" });
+});
+
+test("parseTrace + detectStack: Go panic, fatal error and go test output", () => {
+  const p = m.parseTrace(GO_PANIC);
+  assert.equal(p.root.type, "panic");
+  assert.match(p.root.message, /nil pointer dereference/);
+  assert.equal(p.errors.length, 2);
+  const app = p.frames.filter((f) => !f.framework);
+  assert.deepEqual(app.map((f) => f.fn), ["Cancel", "CancelHandler"]);
+  assert.equal(app[0].line, 8);
+  assert.equal(p.frames.length, 5);
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), "bt-g-"));
+  assert.equal(m.detectStack(empty, GO_PANIC), "go");
+  assert.equal(m.detectStack(empty, "fatal error: all goroutines are asleep - deadlock!"), "go");
+  write(empty, { "go.mod": "module x\n" });
+  assert.equal(m.detectStack(empty, "boom"), "go");
+  const f = m.parseTrace("fatal error: concurrent map writes\n\ngoroutine 3 [running]:\n\t/x/a.go:3 +0x1\n");
+  assert.equal(f.root.type, "fatal error");
+  assert.equal(f.frames[0].fn, "");
+  const t = m.parseTrace("--- FAIL: TestCancel (0.00s)\n    service_test.go:12: want CANCELLED, got SHIPPED\nFAIL\n");
+  assert.equal(t.root.type, "test failure");
+  assert.equal(t.frames[0].file, "service_test.go");
+});
+
+test("analyze Go: maps absolute paths, blames, ranks, finds callers, handler and tests", () => {
+  const dir = repo(GO);
+  const bad = commit(dir, { "internal/order/service.go": GO["internal/order/service.go"].replace('\to.Status = "CANCELLED"', '\tif o.Status == "SHIPPED" {\n\t\treturn nil\n\t}') }, "skip shipped orders");
+  // line 8 is now the `if o.Status` check, which is where the nil o is read
+  const r = m.analyze(dir, GO_PANIC, {});
+  assert.equal(r.stack, "go");
+  assert.deepEqual(r.frames.map((f) => f.rel), ["internal/order/service.go", "internal/http/handler.go"]);
+  assert.equal(r.frames[0].enclosing.name, "Cancel");
+  assert.match(r.frames[0].code, /SHIPPED/);
+  assert.equal(r.suspects[0].sha, bad);
+  assert.ok(r.patterns.some((p) => p.id === "go-nil"));
+  assert.ok(!r.patterns.some((p) => p.id.startsWith("kt-")));
+  assert.equal(r.blast.seed, "internal/order/service.go#Cancel");
+  assert.deepEqual(r.blast.callers, ["internal/http/handler.go"]);
+  assert.deepEqual(r.blast.tests, ["internal/order/service_test.go"]);
+  assert.deepEqual(r.blast.entries, ["handler/consumer file internal/http/handler.go"]);
+  assert.match(m.formatText(dir, r), /Go: found by name with git grep/);
+  const anon = m.analyze(dir, "panic: boom\n\ngoroutine 1 [running]:\n\t/home/dev/shop/internal/order/repo.go:3 +0x1\n", {});
+  assert.equal(anon.frames[0].rel, "internal/order/repo.go");
+  assert.equal(anon.blast.seed, "internal/order/repo.go#?");
+  assert.deepEqual(anon.blast.callers, []);
 });
