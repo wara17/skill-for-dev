@@ -1,7 +1,7 @@
 {
   "name": "kiritor",
-  "version": "0.3.0",
-  "description": "Kiritor dev toolkit: a growing set of skills for everyday dev work. next-js-starto writes one shared set of AI rules and starter code for a Next.js repo. skill-explainer reads one or more skills and writes a usage guide with prompts, example output and gaps; for several it compares them or explains how they chain.",
+  "version": "0.4.0",
+  "description": "Kiritor dev toolkit: a growing set of skills for everyday dev work. next-js-starto writes one shared set of AI rules and starter code for a Next.js repo. nocode-kt-ia runs a read-only impact analysis for a planned change in a Kotlin + Spring Boot project. skill-explainer reads one or more skills and writes a usage guide with prompts, example output and gaps; for several it compares them or explains how they chain.",
   "author": { "name": "wara17" },
-  "keywords": ["nextjs", "conventions", "agents-md", "tanstack-query", "ant-design", "shadcn", "skills", "usage-guide"]
+  "keywords": ["nextjs", "conventions", "agents-md", "tanstack-query", "ant-design", "shadcn", "skills", "usage-guide", "kotlin", "spring-boot", "impact-analysis"]
 }
