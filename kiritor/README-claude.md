@@ -25,6 +25,7 @@ claude plugin install kiritor@skill-for-dev
 /kiritor:nocode-kt-ia OrderService#cancel
 /kiritor:nocode-kt-change-review
 /kiritor:nocode-next-change-review
+/kiritor:nocode-bug-trace <stack trace>
 ```
 
 พิมพ์ขอเป็นภาษาธรรมดาก็ได้ เช่น "วางกฎโปรเจกต์ Next ให้หน่อย" Claude จะเลือก skill ให้จาก `description` ของแต่ละตัว
@@ -95,6 +96,10 @@ mkdir -p .claude/skills && unzip kiritor/nocode-kt-change-review.skill -d .claud
 
 ```bash
 mkdir -p .claude/skills && unzip kiritor/nocode-next-change-review.skill -d .claude/skills/
+```
+
+```bash
+mkdir -p .claude/skills && unzip kiritor/nocode-bug-trace.skill -d .claude/skills/
 ```
 
 - ถ้าจะใช้กับทุกโปรเจกต์ในเครื่อง ให้แตกลง `~/.claude/skills/` แทน
