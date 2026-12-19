@@ -9,6 +9,8 @@
 | `nocode-kt-change-review` | ตรวจโค้ดที่แก้ไปแล้วใน Kotlin + Spring Boot เทียบกับของเดิม โดยไม่แตะโค้ด: เพิ่มอะไร, แตะ function เดิมตรงไหน, งานเดิมพังไหม, API ไหนต้องเทส, contract ที่เปลี่ยน, ดีขึ้นหรือแย่ลง, ทำครบไหม, ควรแก้อย่างไร และพร้อม merge ไหม (ดู [`nocode-kt-change-review`](#kiritornocode-kt-change-review)) |
 | `nocode-next-change-review` | ตรวจโค้ดที่แก้ไปแล้วใน Next.js เทียบกับของเดิม โดยไม่แตะโค้ด: export เดิมที่ถูกแก้, ที่ import ซึ่งยังไม่ได้แก้ตาม, หน้าและ route ที่ต้องเทส (layout ขยายไปทุกหน้าลูก), server/client boundary, rendering และ cache, env, dependency, test และ coverage gate (ดู [`nocode-next-change-review`](#kiritornocode-next-change-review)) |
 | `nocode-bug-trace` | หาสาเหตุ bug จาก stack trace, log หรือข้อความ error ที่วางมา (Kotlin + Spring Boot, Next.js และ Go แบบเบา) โดยไม่แตะโค้ด ไม่รันแอป: root cause, บรรทัดและ function ที่พัง, blame, commit ที่น่าสงสัยเรียงตามคะแนนพร้อมเหตุผล, pattern ของ error ที่รู้จัก, endpoint/หน้าอื่นบนเส้นเดียวกันที่ต้องเทส, วิธีแก้ และ test ที่ควรเพิ่ม (ดู [`nocode-bug-trace`](#kiritornocode-bug-trace)) |
+| `nocode-kt-upgrade-plan` | วางแผนอัปเกรด Spring Boot / Kotlin / Java / lib ในโปรเจกต์ Kotlin + Spring Boot โดยไม่แตะโค้ด: version ที่ใช้อยู่, เป้าหมายและขั้นตอน (2.7 ก่อน 3.x, 3.5 ก่อน 4.x), lib ที่ขวางหรือต้องขึ้นตาม, โค้ด config และ build ที่พัง พร้อม `path:line`, OpenRewrite recipe, ความเสี่ยง, test และขนาดงาน (ดู [`nocode-kt-upgrade-plan`](#kiritornocode-kt-upgrade-plan-และ-kiritornocode-next-upgrade-plan)) |
+| `nocode-next-upgrade-plan` | วางแผนอัปเกรด Next.js / React / Node / lib โดยไม่แตะโค้ด: version ที่ติดตั้งจริง, ขั้นตอนทีละ major, lib ที่ขวาง (เช็ค peerDependencies กับ npm ได้), โค้ดที่พังหรือพฤติกรรมเปลี่ยน (async params, cache, middleware → proxy, Turbopack, React 19) พร้อม `path:line`, codemod, ความเสี่ยง, test และขนาดงาน (ดู [`nocode-next-upgrade-plan`](#kiritornocode-kt-upgrade-plan-และ-kiritornocode-next-upgrade-plan)) |
 | `skill-explainer` | อ่าน skill อื่น (ตัวเดียว, หลายตัวเพื่อเทียบกัน หรือหลายตัวที่ทำงานต่อกัน) แล้วเขียนคู่มือ: วิธีเรียก, สิ่งที่จะถาม, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ และ template พรอมต์เสริม (ดู [`skill-explainer`](#kiritorskill-explainer)) |
 
 จะเพิ่ม skill ใหม่ ดู [เพิ่ม skill ใหม่ใน kiritor](#เพิ่ม-skill-ใหม่ใน-kiritor)
@@ -286,6 +288,83 @@ node kiritor/skills/nocode-bug-trace/scripts/bug-trace.mjs <repo-root> --trace <
 ```
 
 `scripts/ia-scan.mjs` เป็นสำเนาจาก `nocode-kt-ia` ส่วน `scripts/next-review.mjs` และ `scripts/git-range.mjs` เป็นสำเนาจาก `nocode-next-change-review` มี test เช็คว่าเหมือนกัน มี test 23 ตัวที่ `tests/kiritor/bug-trace.test.mjs` ใช้ git repo จริงทั้งฝั่ง Kotlin, Next และ Go (coverage lines 100%, branches 95%)
+
+## `/kiritor:nocode-kt-upgrade-plan` และ `/kiritor:nocode-next-upgrade-plan`
+
+วางแผนก่อนอัปเกรด version ว่าตอนนี้อยู่ที่ไหน ควรไปที่ไหน อะไรขวาง โค้ดตรงไหนพังในแต่ละขั้น (`path:line`) ควรทำเป็นขั้นอย่างไร ต้องเทสอะไร และงานใหญ่แค่ไหน แยกเป็นสองตัวตาม stack เพราะความรู้เรื่องการอัปเกรดของ Spring กับ Next แทบไม่ซ้ำกัน **ทั้งสองตัวไม่แก้โค้ด ไม่แก้ไฟล์ build หรือ `package.json` ไม่รัน install / build / codemod ใน repo** (codemod และ OpenRewrite recipe จะเป็นคำสั่งให้ไปรันเอง)
+
+### วิธีใช้: Spring Boot + Kotlin
+
+```
+/kiritor:nocode-kt-upgrade-plan
+```
+
+ไม่ใส่อะไร: อ่าน version ปัจจุบัน แล้วเสนอเป้าหมายและเส้นทาง ถามยืนยันครั้งเดียวก่อนลงรายละเอียด
+
+```
+/kiritor:nocode-kt-upgrade-plan boot=3.5 java=21 online save
+```
+
+ระบุเป้าหมาย, ดู version ล่าสุดของ lib จาก Maven Central (`online`) และบันทึกรายงาน (`save`)
+
+```
+/kiritor:nocode-kt-upgrade-plan lib=springdoc online
+```
+
+อัปเกรด lib ตัวเดียว: ประกาศไว้ที่ไหน import ที่ไหนบ้าง ล่าสุดคือเวอร์ชันไหน อะไรเปลี่ยน และต้องขึ้นอะไรตาม
+
+```
+/kiritor:nocode-kt-upgrade-plan boot=4.0 try-build
+```
+
+`try-build` ลองเปลี่ยน version ของขั้นแรกแล้ว compile จริงใน `git worktree` ชั่วคราว ได้รายการ error จาก compiler แทนการเดา
+
+รายงานมี:
+- **version ปัจจุบัน** ของ Boot, Kotlin, Java (toolchain, `jvmTarget`, Dockerfile, `.sdkmanrc`), Gradle/Maven wrapper และ Spring Cloud พร้อมไฟล์และบรรทัด ถ้าตั้ง Java ไม่ตรงกันหลายที่จะเตือน อ่านได้ทั้ง Gradle Kotlin DSL, Groovy, version catalog (`libs.versions.toml`) และ Maven
+- **ขั้นตอน** เช่น 2.6 → 2.7 → 3.0 → 3.5 → 4.0 และ version ขั้นต่ำของ Java, Kotlin, Gradle และ Spring Cloud train ที่เป้าหมายต้องใช้
+- **lib ที่ขวางหรือต้องขึ้นตาม** เช่น Springfox (ต้องเปลี่ยนเป็น springdoc), springdoc 1.x → 2.x/3.x, Sleuth → Micrometer Tracing, artifact `javax.*`, hibernate-types, QueryDSL `jakarta`, module ของ Flyway 10, springmockk, Jackson 3, legacy OAuth และ Undertow พร้อม version ที่ pin ทับ BOM ของ Boot
+- **โค้ด config และ build ที่ต้องแก้** แยก 🔴 พัง / 🟡 พฤติกรรมเปลี่ยน / ⚪ deprecated เช่น `javax` → `jakarta`, `WebSecurityConfigurerAdapter`, `antMatchers`, trailing slash, `@Type(type=)`, key ที่เปลี่ยนชื่อ (อ่าน YAML ที่ซ้อนกันได้), `@MockBean`, Jackson 3 และ `kotlinOptions`
+- **OpenRewrite recipe** ของแต่ละขั้น (เตือนว่ารองรับ Kotlin ได้จำกัด) และ properties migrator
+- ความเสี่ยง, test plan, ขนาดงานต่อขั้น และสิ่งที่ยังไม่รู้
+
+### วิธีใช้: Next.js
+
+```
+/kiritor:nocode-next-upgrade-plan online
+```
+
+```
+/kiritor:nocode-next-upgrade-plan next=15 react=19 online save
+```
+
+```
+/kiritor:nocode-next-upgrade-plan lib=antd online
+```
+
+```
+/kiritor:nocode-next-upgrade-plan next=16 try-build
+```
+
+`try-build` ติดตั้ง version ของขั้นแรกใน `git worktree` ชั่วคราว แล้วรัน `tsc --noEmit`, lint, test และ `next build` (ลอง codemod ในนั้นด้วยก็ได้)
+
+รายงานมี:
+- **version ที่ติดตั้งจริง** จาก lockfile (npm, pnpm, yarn, bun) และ Node จาก `engines`, `.nvmrc`, `.tool-versions`, Dockerfile และ CI
+- **ขั้นตอนทีละ major** (14 → 15 → 16) พร้อม Node, React และ TypeScript ขั้นต่ำ (ถ้าเป็น Pages Router ล้วน Next 15 ยังใช้ React 18 ได้)
+- **lib:** rule ที่รู้จัก เช่น antd v5 + React 19 ต้องใช้ patch, `@testing-library/react` 16, enzyme, `react-query` v3, styled-components v6, next-auth, next-i18next, `@types/react`, eslint และ `next lint` และเมื่อเปิด `online` จะเช็ค **peerDependencies** ของทุกแพ็กเกจว่า version ที่ติดตั้งอยู่และ version ล่าสุดรับ React/Next เป้าหมายได้ไหม (✅ / ⬆️ ต้องอัป / ⛔ ยังไม่มี version ที่รองรับ)
+- **โค้ดที่ต้องแก้:** `params` / `cookies()` ที่ยังไม่ `await` (เตือนจนถึง 16 แม้จะอยู่ 15 แล้ว), `fetch` และ `GET` ที่ไม่ cache อีกต่อไป, `middleware.ts` → `proxy.ts`, custom webpack config กับ Turbopack, `@slot` ที่ไม่มี `default.tsx`, `revalidateTag`, `images`, และของที่ React 19 ลบออก (`ReactDOM.render`, `defaultProps`, string ref, `useRef()` ไม่มี argument, `JSX` namespace)
+- **codemod ทางการ** ของแต่ละขั้น (แสดงเฉพาะตัวที่เกี่ยวกับโค้ดนี้) ความเสี่ยง, test plan และขนาดงาน
+
+`save` ของทั้งสองตัวจะบันทึกที่ `.task/{slug}-upgrade.md` เอาไปส่งต่อให้ `dev-workflow` ทำทีละขั้น แล้วใช้ `nocode-kt-change-review` / `nocode-next-change-review` ตรวจหลังแต่ละขั้น
+
+```bash
+node kiritor/skills/nocode-kt-upgrade-plan/scripts/kt-upgrade.mjs <repo> --boot 3.5 [--online]
+```
+
+```bash
+node kiritor/skills/nocode-next-upgrade-plan/scripts/next-upgrade.mjs <app-root> --next 16 [--online]
+```
+
+ข้อมูล version และ breaking change อยู่ใน `scripts/kt-rules.mjs` และ `scripts/next-rules.mjs` โดย skill จะสั่งให้อ่าน migration guide ทางการ (ลิสต์ไว้ใน `references/`) เพื่อยืนยันทุกครั้ง ถ้าเป้าหมายใหม่กว่าตาราง รายงานจะเตือน `scripts/versions.mjs` เป็นสำเนาเดียวกันทั้งสองตัว มี test เช็คว่าเหมือนกัน มี test 14 ตัวที่ `tests/kiritor/kt-upgrade.test.mjs` และ 10 ตัวที่ `tests/kiritor/next-upgrade.test.mjs` (coverage lines 100%, branches 95% ขึ้นไป)
 
 ## เพิ่ม skill ใหม่ใน kiritor
 
