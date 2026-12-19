@@ -1,7 +1,7 @@
 {
   "name": "kiritor",
-  "version": "0.6.0",
-  "description": "Kiritor dev toolkit: a growing set of skills for everyday dev work. next-js-starto writes one shared set of AI rules and starter code for a Next.js repo. nocode-kt-ia runs a read-only impact analysis for a planned change in a Kotlin + Spring Boot project; nocode-kt-change-review and nocode-next-change-review compare code already changed with the old code (Kotlin + Spring Boot, Next.js): regressions, APIs or routes to test, risks, completeness and fixes. skill-explainer reads one or more skills and writes a usage guide with prompts, example output and gaps; for several it compares them or explains how they chain.",
+  "version": "0.7.0",
+  "description": "Kiritor dev toolkit: a growing set of skills for everyday dev work. next-js-starto writes one shared set of AI rules and starter code for a Next.js repo. nocode-kt-ia runs a read-only impact analysis for a planned change in a Kotlin + Spring Boot project; nocode-kt-change-review and nocode-next-change-review compare code already changed with the old code (Kotlin + Spring Boot, Next.js): regressions, APIs or routes to test, risks, completeness and fixes. nocode-bug-trace traces a pasted stack trace, log or error message (Kotlin + Spring Boot or Next.js) to the failing code and the commits most likely behind it, with fixes and what else to retest. skill-explainer reads one or more skills and writes a usage guide with prompts, example output and gaps; for several it compares them or explains how they chain.",
   "author": { "name": "wara17" },
-  "keywords": ["nextjs", "conventions", "agents-md", "tanstack-query", "ant-design", "shadcn", "skills", "usage-guide", "kotlin", "spring-boot", "impact-analysis", "code-review"]
+  "keywords": ["nextjs", "conventions", "agents-md", "tanstack-query", "ant-design", "shadcn", "skills", "usage-guide", "kotlin", "spring-boot", "impact-analysis", "code-review", "debugging", "stack-trace"]
 }

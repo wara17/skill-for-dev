@@ -8,6 +8,7 @@
 | `nocode-kt-ia` | วิเคราะห์ผลกระทบ (Impact Analysis) ของการแก้ในโปรเจกต์ Kotlin + Spring Boot โดยไม่แตะโค้ด: ไฟล์ที่โดน, contract API/DB/topic/config, breaking change, ความเสี่ยงพร้อมเหตุผล, ขนาดงาน, test ที่ต้องเพิ่ม และคำถามที่ต้องถามก่อนเริ่ม (ดู [`nocode-kt-ia`](#kiritornocode-kt-ia)) |
 | `nocode-kt-change-review` | ตรวจโค้ดที่แก้ไปแล้วใน Kotlin + Spring Boot เทียบกับของเดิม โดยไม่แตะโค้ด: เพิ่มอะไร, แตะ function เดิมตรงไหน, งานเดิมพังไหม, API ไหนต้องเทส, contract ที่เปลี่ยน, ดีขึ้นหรือแย่ลง, ทำครบไหม, ควรแก้อย่างไร และพร้อม merge ไหม (ดู [`nocode-kt-change-review`](#kiritornocode-kt-change-review)) |
 | `nocode-next-change-review` | ตรวจโค้ดที่แก้ไปแล้วใน Next.js เทียบกับของเดิม โดยไม่แตะโค้ด: export เดิมที่ถูกแก้, ที่ import ซึ่งยังไม่ได้แก้ตาม, หน้าและ route ที่ต้องเทส (layout ขยายไปทุกหน้าลูก), server/client boundary, rendering และ cache, env, dependency, test และ coverage gate (ดู [`nocode-next-change-review`](#kiritornocode-next-change-review)) |
+| `nocode-bug-trace` | หาสาเหตุ bug จาก stack trace, log หรือข้อความ error ที่วางมา (Kotlin + Spring Boot และ Next.js) โดยไม่แตะโค้ด ไม่รันแอป: root cause, บรรทัดและ function ที่พัง, blame, commit ที่น่าสงสัยเรียงตามคะแนนพร้อมเหตุผล, pattern ของ error ที่รู้จัก, endpoint/หน้าอื่นบนเส้นเดียวกันที่ต้องเทส, วิธีแก้ และ test ที่ควรเพิ่ม (ดู [`nocode-bug-trace`](#kiritornocode-bug-trace)) |
 | `skill-explainer` | อ่าน skill อื่น (ตัวเดียว, หลายตัวเพื่อเทียบกัน หรือหลายตัวที่ทำงานต่อกัน) แล้วเขียนคู่มือ: วิธีเรียก, สิ่งที่จะถาม, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ และ template พรอมต์เสริม (ดู [`skill-explainer`](#kiritorskill-explainer)) |
 
 จะเพิ่ม skill ใหม่ ดู [เพิ่ม skill ใหม่ใน kiritor](#เพิ่ม-skill-ใหม่ใน-kiritor)
@@ -250,6 +251,39 @@ node kiritor/skills/nocode-next-change-review/scripts/next-review.mjs <app-root>
 ```
 
 `scripts/git-range.mjs` เป็นสำเนาเดียวกับใน `nocode-kt-change-review` มี test เช็คว่าเหมือนกัน มี test 19 ตัวที่ `tests/kiritor/next-review.test.mjs` ใช้ git repo จริง (coverage lines 100%, branches 95%, functions 100%)
+
+## `/kiritor:nocode-bug-trace`
+
+วาง stack trace, log, ข้อความ error, error ใน browser console หรือ `digest` ของ Next แล้วให้ไล่หาว่าพังที่ไหน เพราะอะไร และ commit ไหนน่าจะทำให้พัง ใช้ได้ทั้ง Kotlin + Spring Boot (trace ของ JVM จึงใช้กับ Java ได้ด้วย) และ Next.js **ไม่แก้โค้ด ไม่รันแอป ไม่ต่อกับ log หรือ production เอง ใช้เฉพาะสิ่งที่วางมา ไม่รัน `git bisect` (จะพิมพ์คำสั่งให้ไปรันเอง)**
+
+```
+/kiritor:nocode-bug-trace <วาง stack trace ตรงนี้>
+```
+
+```
+/kiritor:nocode-bug-trace good=v1.4.0 save <วาง log ตรงนี้>
+```
+
+รายงานมี:
+
+- **error:** exception ทั้งสาย และ root cause (`Caused by:` ตัวสุดท้าย) ไม่ใช่ตัวที่ห่อไว้ข้างนอก
+- **บรรทัดที่พัง:** แปลง frame เป็นไฟล์และบรรทัดใน repo (JVM ใช้ package + ชื่อไฟล์ ส่วน JS รองรับ `webpack-internal`, Turbopack `[project]`, path เต็ม, `file://` และไฟล์ใน `.next/server` ซึ่งจะบอกว่าบรรทัดเชื่อไม่ได้) ตัด frame ของ framework (Spring, Hibernate, Jackson, proxy, Next, React, `node_modules`) ออกให้ แล้วแสดงโค้ดรอบบรรทัด, function ที่ครอบ, `git blame` และ commit ที่เคยแก้บรรทัดนั้น
+- **ข้อความ error มาจากไหน:** ค้นข้อความด้วย `git grep` (ตัด id และตัวเลขออกก่อน) และหา commit ที่เพิ่มหรือลบชื่อที่อยู่ในข้อความด้วย `git log -S`
+- **commit ที่น่าสงสัย:** เรียงตามคะแนนพร้อมเหตุผลว่าทำไม (แก้บรรทัดที่พัง, แก้ไฟล์ใน trace, แก้ตรงที่ throw ข้อความนี้) และถ้าบอก `good=` จะได้คำสั่ง `git bisect` ไว้รันเอง
+- **pattern ที่รู้จัก:** 27 แบบของ Kotlin/Spring (lazy loading, transaction, constraint, Jackson, bean, pool, timeout, ...) และ 24 แบบของ Next (hydration, async `params`/`cookies()` ใน Next 15, server/client boundary, `redirect()` ที่ถูก catch, digest, Server Action หาไม่เจอ, env, ...) แต่ละแบบมีวิธียืนยันและวิธีแก้ใน `references/kotlin-bugs.md` กับ `references/next-bugs.md`
+- **เส้นเดียวกันที่อาจพังด้วย:** Kotlin ได้ caller อื่นของ `Class#method` และ endpoint / listener / job ที่วิ่งมาถึง ส่วน Next ได้ไฟล์ที่ import function นั้น และหน้า / route handler / layout / middleware ที่ไปถึง พร้อม test ที่ครอบ (ไม่มี = 🔴)
+- **วิธีแก้** (แก้ที่ต้นทางของค่าที่ผิด ไม่ใช่แค่บรรทัดที่พัง), สิ่งที่ไม่ควรทำ และ test ที่ควรเพิ่มเพื่อจับ bug นี้
+- สาเหตุทุกข้อติดสถานะ **Confirmed / Likely / Ruled out** และจะ mask token, email, id ของลูกค้าที่ติดมากับ log ให้
+
+ภาษาอื่น (Python, Go, ...) จะได้แค่ส่วนที่เป็น git ล้วน คือค้นข้อความ error, blame และ `log -S`
+
+`run-tests` (เลือกเปิด): รันเฉพาะ test ที่เกี่ยวข้องใน `git worktree` ชั่วคราว `save` จะบันทึกที่ `.task/{slug}-bug.md` แล้วส่งต่อให้ `dev-workflow` แก้ และใช้ `nocode-kt-change-review` / `nocode-next-change-review` ตรวจหลังแก้
+
+```bash
+node kiritor/skills/nocode-bug-trace/scripts/bug-trace.mjs <repo-root> --trace <file> [--since <date>] [--good <ref>]
+```
+
+`scripts/ia-scan.mjs` เป็นสำเนาจาก `nocode-kt-ia` ส่วน `scripts/next-review.mjs` และ `scripts/git-range.mjs` เป็นสำเนาจาก `nocode-next-change-review` มี test เช็คว่าเหมือนกัน มี test 20 ตัวที่ `tests/kiritor/bug-trace.test.mjs` ใช้ git repo จริงทั้งฝั่ง Kotlin และ Next (coverage lines 100%, branches 95%)
 
 ## เพิ่ม skill ใหม่ใน kiritor
 
