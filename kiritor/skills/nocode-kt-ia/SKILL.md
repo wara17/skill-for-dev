@@ -1,7 +1,7 @@
 ---
 name: nocode-kt-ia
-description: "Impact analysis (IA) for a planned change in a Kotlin + Spring Boot project, without writing any code. Takes a requirement (chat text, Jira/Confluence, PR text) or a target (class, Class#method, endpoint, table, config key, topic), finds the code it touches and everything that depends on it, and reports affected files by layer, API/DB/message/config contracts, breaking changes, risk with reasons, size, tests to add and questions for the requirement owner. Read-only: never edits source; writes only the report, and only with `save`. Use before implementing, estimating or reviewing a change, for requests like \"impact analysis\", \"IA\", \"what does this change affect\", \"blast radius\", \"แก้ตรงนี้กระทบอะไรบ้าง\", \"วิเคราะห์ผลกระทบ\", \"ทำ IA ให้หน่อย\", \"ประเมินก่อนแก้\". Not for removing or reverting a feature (use revert-impact-assessment) and not for Next.js."
-argument-hint: "<requirement text | JIRA-KEY | Class | Class#method | /path | table:x | config:x | topic:x>... [depth=N] [save]"
+description: "High-level or detailed impact analysis (IA) for a planned change in a Kotlin + Spring Boot project, without writing any code. Takes a requirement (chat text, Jira/Confluence, PR text) or a target (class, Class#method, endpoint, table, config key, topic), finds the code it touches and everything that depends on it, and reports affected files by layer, API/DB/message/config contracts, breaking changes, risk with reasons, size, tests to add and questions for the requirement owner. Read-only: never edits source; writes only the report, and only with `save`. Use before implementing, estimating or reviewing a change, for requests like \"impact analysis\", \"IA\", \"what does this change affect\", \"blast radius\", \"แก้ตรงนี้กระทบอะไรบ้าง\", \"วิเคราะห์ผลกระทบ\", \"ทำ IA ให้หน่อย\", \"ประเมินก่อนแก้\". Not for code already written (use nocode-kt-change-review), not for removing or reverting a feature (use revert-impact-assessment), not for Next.js."
+argument-hint: "<requirement text | JIRA-KEY | Class | Class#method | /path | table:x | config:x | topic:x>... [quick] [depth=N] [save]"
 ---
 
 # Kotlin / Spring Boot Impact Analysis (no code)
@@ -31,9 +31,18 @@ Flow: **Input → Context → Seeds → Scan → Read & judge → Report → Sel
 | Targets (`OrderService`, `OrderService#cancel`, `/api/orders`, `table:orders`, `config:shop.order.max-items`, `topic:order-created`) | Use them directly as seeds. |
 | Nothing | Ask what change is planned. Stop. |
 
-Arguments: `depth=N` (how far to follow types, default 2; use 1 for a quick check, 3 for shared/core code), `save` (write the report).
+Arguments: `quick` (high-level estimate, see below), `depth=N` (how far to follow types, default 2; use 1 for a quick check, 3 for shared/core code), `save` (write the report).
+
+If the change is **already written** (the user asks what their branch or uncommitted code affects), say that `nocode-kt-change-review` compares it with the old code and ask whether to switch.
 
 If the request is to **remove or revert** a feature, say that `revert-impact-assessment` covers that case and ask whether to continue here anyway.
+
+## Quick mode (`quick`)
+
+For a high-level estimate (planning, sizing a ticket, deciding whether to split), before anyone has looked at the code closely:
+- Do steps 1–4 with `--depth 1`, then read only the depth-0 files and the controllers/listeners/jobs the scan lists. Skip the per-file reading of step 5 and the full checklist; check only the checklist headings API contract, Data, Integration and Security.
+- Report only: TL;DR, change points, modules and layers touched (counts, not a file table), contracts, top 3 risks, questions, limits. Target 30–60 lines and title it "Impact Analysis (quick)".
+- Say what a full run would add, and that after coding `nocode-kt-change-review` checks the real diff.
 
 ## 2. Context (cheap first)
 
@@ -104,8 +113,8 @@ Show the full report in chat.
 
 With `save`: write it to `.task/{ticket-or-branch-slug}-ia.md` (the slug rules and folder `dev-workflow` uses for `.task/{slug}-ac.md`, so both files sit together). If the file exists, show the difference and ask before overwriting. Never commit it.
 
-Without `save`: end with one line offering to save it, and one line saying the next step is `dev-workflow` (which can read the report's questions and 🔴 list as its Gap Check input).
+Without `save`: end with one line offering to save it, and one line saying the next step is `dev-workflow` (which can read the report's questions and 🔴 list as its Gap Check input), and that once the code is written `nocode-kt-change-review` reads this report to check what is missing or extra.
 
 ## What this skill does not do
 
-Write or change code, tests, migrations or config; run the build, tests or app; estimate in time; analyse removing a feature (`revert-impact-assessment`); analyse Next.js or other stacks; check repos or services outside the current project (it lists them as limits); regenerate CODEBASE.md.
+Write or change code, tests, migrations or config; review code already written (`nocode-kt-change-review`); run the build, tests or app; estimate in time; analyse removing a feature (`revert-impact-assessment`); analyse Next.js or other stacks; check repos or services outside the current project (it lists them as limits); regenerate CODEBASE.md.

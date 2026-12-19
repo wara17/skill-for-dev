@@ -6,6 +6,7 @@
 |---|---|
 | `next-js-starto` | วางกฎกลางให้ AI ในโปรเจกต์ Next.js (ดูหัวข้อถัดไป) |
 | `nocode-kt-ia` | วิเคราะห์ผลกระทบ (Impact Analysis) ของการแก้ในโปรเจกต์ Kotlin + Spring Boot โดยไม่แตะโค้ด: ไฟล์ที่โดน, contract API/DB/topic/config, breaking change, ความเสี่ยงพร้อมเหตุผล, ขนาดงาน, test ที่ต้องเพิ่ม และคำถามที่ต้องถามก่อนเริ่ม (ดู [`nocode-kt-ia`](#kiritornocode-kt-ia)) |
+| `nocode-kt-change-review` | ตรวจโค้ดที่แก้ไปแล้วใน Kotlin + Spring Boot เทียบกับของเดิม โดยไม่แตะโค้ด: เพิ่มอะไร, แตะ function เดิมตรงไหน, งานเดิมพังไหม, API ไหนต้องเทส, contract ที่เปลี่ยน, ดีขึ้นหรือแย่ลง, ทำครบไหม, ควรแก้อย่างไร และพร้อม merge ไหม (ดู [`nocode-kt-change-review`](#kiritornocode-kt-change-review)) |
 | `skill-explainer` | อ่าน skill อื่น (ตัวเดียว, หลายตัวเพื่อเทียบกัน หรือหลายตัวที่ทำงานต่อกัน) แล้วเขียนคู่มือ: วิธีเรียก, สิ่งที่จะถาม, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ และ template พรอมต์เสริม (ดู [`skill-explainer`](#kiritorskill-explainer)) |
 
 จะเพิ่ม skill ใหม่ ดู [เพิ่ม skill ใหม่ใน kiritor](#เพิ่ม-skill-ใหม่ใน-kiritor)
@@ -157,6 +158,8 @@ cd kiritor/skills && rm -f ../skill-explainer.skill && zip -r -X ../skill-explai
 
 รายงานมี: TL;DR (ความเสี่ยงรวม, ขนาด S/M/L, breaking ไหม, คำแนะนำ), ไฟล์ที่โดนพร้อม `path:line`, contract, breaking change, data/migration, test ที่ต้องแก้/เพิ่ม, ตารางความเสี่ยง, คำถาม 🔴/🟡 และข้อจำกัด ไม่ประเมินเป็นชั่วโมงหรือวัน
 
+ใส่ `quick` จะได้แบบประเมินคร่าวๆ (30–60 บรรทัด) ไว้ใช้ตอนวางแผนหรือแตกงาน
+
 ใส่ `save` จะบันทึกที่ `.task/{slug}-ia.md` ข้างไฟล์ `.task/{slug}-ac.md` ของ `dev-workflow` และใช้แท็ก 🔴/🟡 แบบเดียวกัน จึงส่งต่อให้ `dev-workflow` ทำต่อได้เลย ถ้าจะถอดหรือ revert feature ให้ใช้ `revert-impact-assessment` แทน
 
 สคริปต์ใช้เองได้:
@@ -170,6 +173,49 @@ node kiritor/skills/nocode-kt-ia/scripts/ia-scan.mjs <project-root> --seed Order
 ```
 
 สคริปต์สแกนด้วย regex ไม่ใช่ compiler จึงอาจพลาด reflection, ชื่อที่ประกอบจาก string และ consumer นอก repo skill จึงให้อ่านไฟล์ยืนยันทุกรายการ มี test 21 ตัวที่ `tests/kiritor/ia-scan.test.mjs` (coverage lines 99%, branches 97%, functions 96%)
+
+## `/kiritor:nocode-kt-change-review`
+
+ตรวจโค้ดที่**แก้ไปแล้ว** เทียบกับของเดิม ใช้คนเดียวได้ ไม่ต้องรัน `nocode-kt-ia` ก่อน **ไม่แก้โค้ด ไม่ commit ไม่ checkout ไม่ stash** วิธีแก้จะเขียนเป็นข้อเสนอในรายงานเท่านั้น และเขียนไฟล์รายงานเฉพาะเมื่อใส่ `save`
+
+| เขียนแบบนี้ | เทียบอะไรกับอะไร |
+|---|---|
+| `branch` | ก่อนแก้ (merge-base กับ base) ↔ ทุก commit ใน branch |
+| `commit=abc123` / `commit=abc123..def456` | commit เดียว หรือเป็นช่วง |
+| `wip` | ก่อนแก้ ↔ โค้ดตอนนี้ (commit แล้ว + ยังไม่ commit + ไฟล์ใหม่ที่ยังไม่ add) |
+| `wip-only` | commit ล่าสุด ↔ เฉพาะที่ยังไม่ commit |
+| `pr=42` | base ของ PR ↔ head ของ PR |
+| ไม่ใส่ | ดูสถานะ git แล้วเลือกให้ ถ้ามีทั้งงานที่ commit แล้วและที่ยังไม่ commit จะถามครั้งเดียว (แนะนำ `wip`) |
+
+"ก่อนแก้" นับจาก merge-base ไม่ใช่ปลาย main งานคนอื่นที่ merge เข้า main ระหว่างนั้นจึงไม่โผล่มา เปลี่ยน base ได้ด้วย `base=develop`
+
+```
+/kiritor:nocode-kt-change-review
+```
+
+```
+/kiritor:nocode-kt-change-review branch JIRA-123 save
+```
+
+รายงานมี:
+- **งานเดิมยังทำงานได้ไหม:** function เดิมที่ถูกแก้ (signature, annotation, เนื้อใน) เปลี่ยนจากเดิมอย่างไร ตั้งใจหรือเปล่า caller ไหน**ยังไม่ได้แก้ตาม** function หรือ class ที่ลบแต่ยังมีคนเรียก และ test เดิมที่ถูกลบหรือลด assertion
+- **API ที่ต้องเทส:** endpoint REST/GraphQL ที่วิ่งไปถึงโค้ดที่ถูกแก้ แยก `direct` (handler เรียกตรง) กับ `possible` (ผ่านชั้นอื่น) บอกว่ามี test ครอบหรือยัง และควรลองเคสอะไร รวม listener และ job ด้วย
+- **contract ก่อน → หลัง:** endpoint ที่เพิ่มหรือลบ, entity (เตือนถ้าแก้ entity แต่ไม่มี migration), config key, topic, GraphQL schema, build file
+- **ดีขึ้นหรือแย่ลง** ทีละด้านตาม `references/review-axes.md` พร้อมหลักฐาน โดยแยกปัญหาเดิมที่มีอยู่ก่อนแล้วออกมา
+- **ทำครบไหม:** เทียบกับ AC (`.task/{slug}-ac.md`) และ IA (`.task/{slug}-ia.md`) ถ้ามี แยกเป็น ขาด / เกิน / ความเสี่ยงที่ IA เตือนไว้
+- **ความเสี่ยง, วิธีแก้** (ต้องแก้ก่อน merge / ควรแก้ / แก้ได้ก็ดี) และ**คำตัดสิน**
+
+`run-tests` (เลือกเปิด): รัน test ใน `git worktree` ชั่วคราว แล้วเอา test ของ base มารันกับโค้ดใหม่ เพื่อดูว่างานเดิมยังผ่านไหม ใช้ได้กับ `branch`, `commit` และ `pr` เท่านั้น
+
+`save` จะบันทึกที่ `.task/{slug}-review.md`
+
+สคริปต์ใช้เองได้:
+
+```bash
+node kiritor/skills/nocode-kt-change-review/scripts/change-review.mjs <repo> --mode branch
+```
+
+`scripts/ia-scan.mjs` และ `references/risk-rubric.md` เป็นสำเนาจาก `nocode-kt-ia` (ไฟล์ `.skill` แต่ละตัวจะได้ใช้ได้ครบในตัวเอง) ถ้าแก้ไฟล์ใน `nocode-kt-ia` ให้ copy มาทับด้วย มี test คอยเช็คว่าสองฝั่งเหมือนกัน มี test 19 ตัวที่ `tests/kiritor/change-review.test.mjs` ใช้ git repo จริง (coverage lines 100%, branches 96%, functions 100%)
 
 ## เพิ่ม skill ใหม่ใน kiritor
 
