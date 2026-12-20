@@ -21,6 +21,7 @@ claude plugin install kiritor@skill-for-dev
 
 ```
 /kiritor:next-js-starto
+/kiritor:kt-springboot-starto
 /kiritor:skill-explainer next-js-starto
 /kiritor:nocode-kt-ia OrderService#cancel
 /kiritor:nocode-kt-change-review
@@ -110,6 +111,10 @@ mkdir -p .claude/skills && unzip kiritor/nocode-kt-upgrade-plan.skill -d .claude
 
 ```bash
 mkdir -p .claude/skills && unzip kiritor/nocode-next-upgrade-plan.skill -d .claude/skills/
+```
+
+```bash
+mkdir -p .claude/skills && unzip kiritor/kt-springboot-starto.skill -d .claude/skills/
 ```
 
 - ถ้าจะใช้กับทุกโปรเจกต์ในเครื่อง ให้แตกลง `~/.claude/skills/` แทน

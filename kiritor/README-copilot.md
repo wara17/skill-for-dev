@@ -57,7 +57,7 @@ https://github.com/wara17/skill-for-dev.git
 ```
 
 2. กลับไปที่ **Browse** เลือก marketplace `skill-for-dev` แล้วกด **Install** ที่ `kiritor` (เลือก **User** สำหรับตัวเอง หรือ **Workspace** สำหรับโปรเจกต์นี้)
-3. เปิด chat ใหม่ พิมพ์ `/` จะเห็น `/kiritor:next-js-starto`, `/kiritor:nocode-kt-ia`, `/kiritor:nocode-kt-change-review`, `/kiritor:nocode-next-change-review`, `/kiritor:nocode-bug-trace`, `/kiritor:nocode-kt-upgrade-plan`, `/kiritor:nocode-next-upgrade-plan` และ `/kiritor:skill-explainer` หรือพิมพ์ขอเป็นภาษาธรรมดาก็ได้ Copilot จะเลือก skill จาก `description`
+3. เปิด chat ใหม่ พิมพ์ `/` จะเห็น `/kiritor:next-js-starto`, `/kiritor:kt-springboot-starto`, `/kiritor:nocode-kt-ia`, `/kiritor:nocode-kt-change-review`, `/kiritor:nocode-next-change-review`, `/kiritor:nocode-bug-trace`, `/kiritor:nocode-kt-upgrade-plan`, `/kiritor:nocode-next-upgrade-plan` และ `/kiritor:skill-explainer` หรือพิมพ์ขอเป็นภาษาธรรมดาก็ได้ Copilot จะเลือก skill จาก `description`
 
 อัปเดต: **Agent Customizations** → **Plugins** → **Check for and Apply Updates** หรือรันคำสั่ง **Chat: Update Plugins** จาก Command Palette
 
@@ -112,6 +112,10 @@ mkdir -p .github/skills && unzip kiritor/nocode-kt-upgrade-plan.skill -d .github
 mkdir -p .github/skills && unzip kiritor/nocode-next-upgrade-plan.skill -d .github/skills/
 ```
 
+```bash
+mkdir -p .github/skills && unzip kiritor/kt-springboot-starto.skill -d .github/skills/
+```
+
 | ที่วาง | ใครได้ใช้ |
 |---|---|
 | `.github/skills/` | ทุกคนในโปรเจกต์ (commit ได้) |
@@ -124,7 +128,8 @@ mkdir -p .github/skills && unzip kiritor/nocode-next-upgrade-plan.skill -d .gith
 
 - **ต้องใช้ agent mode:** skill ของ kiritor รันสคริปต์ Node (เช่น `detect-stack.mjs`, `skill-inventory.mjs`) และเขียนไฟล์ จึงต้องใช้ agent mode ที่อนุญาตให้รันคำสั่ง terminal และเครื่องต้องมี Node
 - **skill ชื่อซ้ำ ตัวที่อยู่ในโปรเจกต์ชนะ:** Copilot CLI ใช้ skill ที่เจอก่อน โดยดูจาก `.github/skills/`, `.agents/skills/`, `.claude/skills/` ของโปรเจกต์ก่อน แล้วค่อยดู `~/.copilot/skills/` และ plugin ถ้ามี skill ชื่อเดียวกันทั้งในโปรเจกต์และใน plugin ตัวใน plugin จะถูกข้ามโดยไม่มีอะไรเตือน
-- **`next-js-starto` เขียนไฟล์ให้ Copilot ด้วย:** ไฟล์กฎที่สร้าง (`AGENTS.md` และ `.github/copilot-instructions.md`) Copilot อ่านเองทุกครั้งหลังจากนี้ ถ้าใช้แค่ Copilot ให้สั่ง `/kiritor:next-js-starto copilot` จะไม่สร้าง CLAUDE.md
+- **`next-js-starto` เขียนไฟล์ให้ Copilot ด้วย:** ไฟล์กฎที่สร้าง (`AGENTS.md` และ `.github/copilot-instructions.md`) Copilot อ่านเองทุกครั้งหลังจากนี้ ถ้าใช้แค่ Copilot ให้สั่ง `/kiritor:next-js-starto copilot` จะไม่สร้าง CLAUDE.md `kt-springboot-starto` ก็เหมือนกัน
+- **Copilot รัน skill เองตามกฎใน AGENTS.md ไม่ได้ทุก client:** ถ้า AGENTS.md บอกให้รัน `codebase` เพราะ CODEBASE.md เก่า Copilot จะบอกให้คุณสั่งเอง
 - **ความเข้ากันได้:** Copilot รองรับรูปแบบ plugin ของ Claude ก็จริง แต่บางส่วน (เช่น hooks) อาจไม่ทำงานในทุก client ส่วน kiritor มีแค่ skill จึงไม่กระทบ
 
 ## อ้างอิง

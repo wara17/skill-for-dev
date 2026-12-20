@@ -70,7 +70,8 @@ trigger phrase ในสองไฟล์คล้ายกันมาก (ต
 
 | skill | ทำอะไร |
 |---|---|
-| `/kiritor:next-js-starto` | รันครั้งแรกในโปรเจกต์ Next.js เพื่อวางกฎกลาง (AGENTS.md + docs/conventions) ให้ AI และ skill อื่นเขียนโค้ดไปทางเดียวกัน |
+| `/kiritor:next-js-starto` | รันครั้งแรกในโปรเจกต์ Next.js เพื่อวางกฎกลาง (AGENTS.md + docs/conventions) และสร้าง CODEBASE.md ให้ AI และ skill อื่นเขียนโค้ดไปทางเดียวกัน |
+| `/kiritor:kt-springboot-starto` | ตัวเดียวกันสำหรับ Kotlin + Spring Boot: กฎตาม version ของ Boot (เช่น RestTemplate หรือ RestClient) + CODEBASE.md (แทน `codebase-summary-kt-springboot`) |
 | `/kiritor:skill-explainer` | อ่าน skill อื่น (ตัวเดียว, หลายตัว หรือหลายตัวที่ทำงานต่อกัน) แล้วเขียนคู่มือ: วิธีเรียก, สิ่งที่จะถาม, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ และ template พรอมต์เสริม |
 
 วิธีติดตั้ง: Claude Code ดู [`kiritor/README-claude.md`](kiritor/README-claude.md) · Copilot ดู [`kiritor/README-copilot.md`](kiritor/README-copilot.md) · ภาพรวมดู [`kiritor/README.md`](kiritor/README.md)
@@ -89,5 +90,7 @@ claude plugin install kiritor@skill-for-dev
   `docs/codebase/CODEBASE.md` ที่ `dev-workflow` ใช้ต่อใน Step 2+3 และ Step 5 (อ่านคำสั่ง
   test) — ควรติดตั้งคู่กับ `dev-workflow`/`dev-workflow-th` เสมอถ้าโปรเจกต์เป็น
   Kotlin/Spring Boot เพราะ `dev-workflow` พึ่งพา `CODEBASE.md` โดยตรง
+  **ทางเลือกใหม่:** `/kiritor:kt-springboot-starto codebase` สร้างไฟล์เดียวกันที่ path เดียวกัน
+  (`dev-workflow` ใช้ต่อได้เหมือนเดิม) และวางกฎตาม version ของ Spring Boot ให้ด้วย ใช้ตัวใดตัวหนึ่ง ไม่ต้องติดตั้งทั้งคู่
 - `README-codebase-summary-kt-springboot.md` — คู่มือฉบับเต็มของสกิลด้านบน อธิบาย mode
   Generate/Update, การเชื่อมกับ Copilot, และกลไกดูแลตัวเองไม่ให้เก่า

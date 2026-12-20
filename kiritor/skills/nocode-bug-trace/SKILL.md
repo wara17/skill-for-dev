@@ -37,7 +37,7 @@ If the user gives only a description, skip the script's frame part: find the ent
 
 ## 1. Context
 
-Read, if present: `docs/codebase/CODEBASE.md` (from the codebase-summary skills), `AGENTS.md`, and `.task/{slug}-ac.md` / `.task/{slug}-review.md` if the bug follows a recent task.
+Read, if present: `docs/codebase/CODEBASE.md` (from `kt-springboot-starto` / `next-js-starto` or the codebase-summary skills), `AGENTS.md`, and `.task/{slug}-ac.md` / `.task/{slug}-review.md` if the bug follows a recent task.
 
 ## 2. Trace (script)
 
