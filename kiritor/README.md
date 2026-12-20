@@ -4,7 +4,8 @@
 
 | skill | ทำอะไร |
 |---|---|
-| `next-js-starto` | วางกฎกลางให้ AI ในโปรเจกต์ Next.js (ดูหัวข้อถัดไป) |
+| `next-js-starto` | วางกฎกลางให้ AI ในโปรเจกต์ Next.js และสร้าง CODEBASE.md (ดูหัวข้อถัดไป) |
+| `kt-springboot-starto` | วางกฎกลางให้ AI ในโปรเจกต์ Kotlin + Spring Boot และสร้าง CODEBASE.md ในตัวเดียว: สแกน version และการใช้งานจริง (architecture, RestTemplate/RestClient/WebClient/Feign, data access, error, mapping, config, test ฯลฯ พร้อมจำนวนและไฟล์) แล้วเสนอกฎตาม version ของ Spring Boot แบบ 3 ระดับ: โค้ดใหม่ / ของเดิมใช้ต่อได้แต่ห้ามเพิ่ม / ห้ามใช้ (ดู [`kt-springboot-starto`](#kiritorkt-springboot-starto)) |
 | `nocode-kt-ia` | วิเคราะห์ผลกระทบ (Impact Analysis) ของการแก้ในโปรเจกต์ Kotlin + Spring Boot โดยไม่แตะโค้ด: ไฟล์ที่โดน, contract API/DB/topic/config, breaking change, ความเสี่ยงพร้อมเหตุผล, ขนาดงาน, test ที่ต้องเพิ่ม และคำถามที่ต้องถามก่อนเริ่ม (ดู [`nocode-kt-ia`](#kiritornocode-kt-ia)) |
 | `nocode-kt-change-review` | ตรวจโค้ดที่แก้ไปแล้วใน Kotlin + Spring Boot เทียบกับของเดิม โดยไม่แตะโค้ด: เพิ่มอะไร, แตะ function เดิมตรงไหน, งานเดิมพังไหม, API ไหนต้องเทส, contract ที่เปลี่ยน, ดีขึ้นหรือแย่ลง, ทำครบไหม, ควรแก้อย่างไร และพร้อม merge ไหม (ดู [`nocode-kt-change-review`](#kiritornocode-kt-change-review)) |
 | `nocode-next-change-review` | ตรวจโค้ดที่แก้ไปแล้วใน Next.js เทียบกับของเดิม โดยไม่แตะโค้ด: export เดิมที่ถูกแก้, ที่ import ซึ่งยังไม่ได้แก้ตาม, หน้าและ route ที่ต้องเทส (layout ขยายไปทุกหน้าลูก), server/client boundary, rendering และ cache, env, dependency, test และ coverage gate (ดู [`nocode-next-change-review`](#kiritornocode-next-change-review)) |
@@ -35,6 +36,7 @@
 | `CLAUDE.md` | มีแค่ `@AGENTS.md` |
 | `.github/copilot-instructions.md` | ชี้ไปที่ AGENTS.md |
 | `docs/codebase/STRUCTURE.md` | ไฟล์ไหนวางที่ไหน และ import ข้ามกันทางไหนได้บ้าง |
+| `docs/codebase/CODEBASE.md` | สรุปโปรเจกต์: route, feature, data flow, integration, คำสั่งรัน ให้งานถัดไปอ่านแทนการไล่อ่านทั้ง repo (แทน `codebase-summary-nextjs`) |
 | `docs/conventions/stack-decisions.md` | ตารางการตัดสินใจ เหตุผล รายการไฟล์ที่ควรย้ายตามกฎใหม่ และ TODO |
 | `docs/conventions/data-fetching.md` | กรณีไหนใช้ Server Component, TanStack Query, Server Action หรือ Route Handler |
 | `docs/conventions/auth-security.md` | กฎ cookie, token, Server Action, env และ log |
@@ -51,8 +53,70 @@
 - **new:** โปรเจกต์ใหม่ จะเสนอโครงทั้งหมดให้
 - **existing:** ยึดของเดิม และชี้จุดที่เขียนปนกันหรือมีความเสี่ยงให้
 - **refresh:** รันซ้ำได้ จะแก้เฉพาะของใน block kiritor ส่วนที่คุณเขียนเองอยู่ครบ
+- **ทุกโหมดอ่าน version ก่อน:** อ่าน Next/React ที่ติดตั้งจริงจาก lockfile แล้วเลือกกฎตามยุค เช่น Next 13–14 ไม่ใช้ `await params` และต้องใส่ cache ของ `fetch` เอง, React 18 ใช้ `useFormState`, ต่ำกว่า 16 ใช้ `middleware.ts` โค้ดตั้งต้นให้เฉพาะ Next 15+ ถ้าหา version ไม่เจอจะถาม (`references/version-gates.md`)
+- **codebase:** `/kiritor:next-js-starto codebase` อัปเดตแค่ `docs/codebase/CODEBASE.md` ไม่ถาม ไม่แตะกฎ ใช้ก่อนเริ่มงานใหญ่เมื่อไฟล์ไม่มีหรือเก่ากว่า 2 สัปดาห์ (AGENTS.md บอก AI ให้ทำเอง)
 
 พิมพ์ระบุ target ได้ เช่น `/kiritor:next-js-starto claude` ถ้าไม่ระบุจะสร้างไฟล์ให้ทั้ง Claude และ Copilot
+
+## `/kiritor:kt-springboot-starto`
+
+ตัวหลักของโปรเจกต์ Kotlin + Spring Boot ทำสองงานในตัวเดียว:
+- **CODEBASE.md / STRUCTURE.md:** บอกว่าโค้ด**เป็นอย่างไร** สร้างใหม่หรืออัปเดตได้ทุกเมื่อที่เก่า (แทน `codebase-summary-kt-springboot`)
+- **กฎใน `docs/conventions/` และ block ใน AGENTS.md:** บอกว่าโค้ด**ควรเขียนอย่างไร** เป็นสิ่งที่ทีมตัดสินใจ จะเปลี่ยนเฉพาะตอนรันเต็มหรือ `refresh` ที่ผู้ใช้ยืนยันแล้ว โหมด `codebase` ไม่แตะกฎเลย
+
+### ทำไมต้องดู version
+
+ตัวเลือกที่ "ถูก" ขึ้นกับ Spring Boot ที่ใช้อยู่ เช่น HTTP client:
+
+| Spring Boot | โค้ดใหม่ | ของเดิม (ใช้ต่อได้ แต่ห้ามเพิ่ม) |
+|---|---|---|
+| < 3.2 | `RestTemplate` (หรือ `WebClient` ถ้าเป็น reactive) | - |
+| 3.2 – 3.5 | `RestClient` + `@HttpExchange` | `RestTemplate` |
+| 4.x | `RestClient` + HTTP service clients | `RestTemplate` |
+
+**อ่าน version ก่อนเสมอ:** repo เก่า (Boot 1.x–2.x) ได้กฎของรุ่นนั้น ไม่ยัด API ใหม่เข้าไป ส่วนของใหม่จะไปอยู่ในหัวข้อ "Revisit after an upgrade" แทน repo ใหม่กว่าตาราง skill จะสั่งให้อ่าน release notes เพิ่ม ถ้าหา version ไม่เจอ (เช่นมาจาก parent POM ของบริษัท หรือ `settings.gradle`) จะ**ถาม ไม่เดา** แล้วรันใหม่ด้วย `boot=<version>` หลังอัปเกรด `refresh` จะบอกว่ามี gate ไหนเปิดเพิ่มตั้งแต่เขียนกฎครั้งก่อน
+
+skill มีตาราง version gate (`references/version-gates.md`) ครอบคลุมเรื่องอื่นด้วย เช่น jakarta, ProblemDetail, `@ServiceConnection`, `JdbcClient`, virtual threads, `@MockitoBean`, structured logging, Jackson 3 จะไม่แนะนำของที่ใช้ไม่ได้ใน version นั้น และกฎทุกข้อที่ขึ้นกับ version จะเขียน Boot line กำกับไว้ เพื่อให้ `refresh` รู้ว่าต้องกลับมาดูอะไรหลังอัปเกรด
+
+### ขั้นตอน
+
+1. **สแกน** ด้วย `scripts/detect-kt-stack.mjs` (อ่านอย่างเดียว ไม่พิมพ์ค่า config ออกมา พิมพ์แค่ชื่อ key): version, gate ที่เปิด, architecture และ layer ที่ข้ามกันผิด, จำนวนการใช้งานแต่ละแบบพร้อมไฟล์ (เช่น `RestTemplate` 12 / `RestClient` 3), ความเสี่ยง, endpoint, entity, migration, คำสั่ง test/lint และอายุของ CODEBASE.md
+2. **ตาราง Decision** พร้อมจำนวน ตัวที่ใช้ปนกันจะเป็น ❓ ให้ทีมเลือก ไม่เลือกแทน ของเก่าที่ยังใช้ได้แต่ไม่ควรเพิ่มจะเป็น 🕰️
+3. **ยืนยันแผน** ก่อนเขียนไฟล์
+4. **เขียน** AGENTS.md (block ≤ 50 บรรทัด), CLAUDE.md, Copilot pointer, `docs/codebase/CODEBASE.md`, `STRUCTURE.md` และ `docs/conventions/` (stack-decisions, architecture, api-and-errors, integration, data-access, kotlin-style, testing, security)
+5. **ตรวจ** ว่า path และคำสั่งมีจริง ไม่มีค่า secret และลองตอบ test prompt ด้วยกฎที่เพิ่งเขียน
+
+### วิธีใช้
+
+```
+/kiritor:kt-springboot-starto
+```
+ครั้งแรก: สแกน ถาม แล้วเขียนทุกไฟล์
+
+```
+/kiritor:kt-springboot-starto codebase
+```
+อัปเดตแค่ CODEBASE.md (แก้เฉพาะ section ที่ไฟล์เปลี่ยนตั้งแต่ commit ล่าสุดในหัวไฟล์ ถ้าเปลี่ยนเกิน 30% จะสร้างใหม่) AGENTS.md จะบอก AI ให้รันเองก่อนงานใหญ่เมื่อไฟล์ไม่มีหรือเก่ากว่า 2 สัปดาห์
+
+```
+/kiritor:kt-springboot-starto refresh
+```
+หลังอัปเกรด Boot หรือเปลี่ยน stack: แสดงเฉพาะสิ่งที่เปลี่ยน เช่นขึ้น 3.4 แล้วเสนอ `@MockBean` → `@MockitoBean` ให้ยืนยันก่อน
+
+```
+/kiritor:kt-springboot-starto module=payment-service
+```
+สำหรับ multi-module
+
+รันสคริปต์ตรงๆ ก็ได้:
+
+```bash
+node kiritor/skills/kt-springboot-starto/scripts/detect-kt-stack.mjs <repo> [--json]
+```
+
+`scripts/kt-upgrade.mjs`, `scripts/kt-rules.mjs` และ `scripts/versions.mjs` เป็นสำเนาจาก `nocode-kt-upgrade-plan` (ใช้อ่าน version) มี test เช็คว่าเหมือนกัน มี test 16 ตัวที่ `tests/kiritor/kt-starto.test.mjs` (coverage lines 100%, branches 97%)
+
+**ย้ายจาก `codebase-summary-kt-springboot`:** CODEBASE.md เดิมใช้ต่อได้ skill จะอัปเดตต่อจากของเดิม พอใช้ตัวนี้แล้ว ให้ถอน `codebase-summary-kt-springboot` และ `codebase-summary-kotlin-springboot` ออก ไม่อย่างนั้น AI อาจเรียก skill สรุปสองตัว
 
 ## วิธีติดตั้งและใช้งาน
 

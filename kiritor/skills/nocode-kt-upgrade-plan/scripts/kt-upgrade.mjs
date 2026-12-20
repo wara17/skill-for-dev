@@ -76,7 +76,7 @@ export function inventory(root) {
   const rels = walk(root);
   const files = rels.filter((r) => fileKind(r) || /(^|\/)(\.java-version|\.sdkmanrc|\.tool-versions|Dockerfile[\w.-]*|gradle-wrapper\.properties|maven-wrapper\.properties)$/.test(r)).map((rel) => ({ rel, text: fs.readFileSync(path.join(root, rel), "utf8"), kind: fileKind(rel) }));
   const vars = collectVars(files);
-  const inv = { boot: [], kotlin: [], java: [], gradle: [], maven: [], cloud: [], deps: [], buildTool: "", modules: [] };
+  const inv = { boot: [], kotlin: [], java: [], gradle: [], maven: [], cloud: [], deps: [], buildTool: "", modules: [], parent: null };
   const at = (list, version, rel, l, how) => version && !/\$/.test(version) && list.push({ version, file: `${rel}:${l}`, how });
   for (const { rel, text } of files) {
     const b = path.posix.basename(rel);
@@ -87,6 +87,7 @@ export function inventory(root) {
       for (const m of text.matchAll(/(?:kotlin\(\s*["']jvm["']\s*\)|id\s*\(?\s*["']org\.jetbrains\.kotlin\.jvm["']\s*\)?)\s*version\s*\(?\s*["']([^"']+)["']/g)) at(inv.kotlin, resolve(m[1], vars), rel, lineAt(text, m.index), "plugin");
       for (const m of text.matchAll(/\b(?:jvmToolchain\(\s*|JavaLanguageVersion\.of\(\s*|JavaVersion\.VERSION_|JvmTarget\.JVM_|(?:source|target)Compatibility\s*=\s*["']?|jvmTarget(?:\.set\()?\s*=?\s*["'])(1[._]8|\d{2})/g)) at(inv.java, m[1].replace("_", "."), rel, lineAt(text, m.index), "build");
     }
+    if (/^settings\.gradle(\.kts)?$/.test(b)) for (const m of text.matchAll(/id\s*\(?\s*["']org\.springframework\.boot["']\s*\)?\s*version\s*\(?\s*["']([^"']+)["']/g)) at(inv.boot, resolve(m[1], vars), rel, lineAt(text, m.index), "pluginManagement");
     if (/\.gradle(\.kts)?$/.test(b)) {
       for (const m of text.matchAll(/\b(implementation|api|compileOnly|runtimeOnly|testImplementation|testRuntimeOnly|testCompileOnly|kapt|ksp|annotationProcessor|developmentOnly|classpath|mavenBom|platform|enforcedPlatform)\s*\(?\s*(?:(?:enforcedP|p)latform\s*\(\s*)?["']([\w.-]+):([\w.-]+)(?::([^"'@]+))?["']/g)) {
         const version = resolve(m[4] || "", vars);
@@ -126,6 +127,7 @@ export function inventory(root) {
       inv.modules.push(path.posix.dirname(rel));
       const parent = /<parent>([\s\S]*?)<\/parent>/.exec(text);
       if (parent && /spring-boot-starter-parent/.test(parent[1])) at(inv.boot, resolve((/<version>([^<]+)<\/version>/.exec(parent[1]) || [])[1], vars), rel, lineAt(text, parent.index), "parent");
+      else if (parent && !inv.parent) inv.parent = { group: (/<groupId>([^<]+)<\/groupId>/.exec(parent[1]) || [])[1] || "", artifact: (/<artifactId>([^<]+)<\/artifactId>/.exec(parent[1]) || [])[1] || "", version: (/<version>([^<]+)<\/version>/.exec(parent[1]) || [])[1] || "", file: `${rel}:${lineAt(text, parent.index)}` };
       for (const m of text.matchAll(/<dependency>([\s\S]*?)<\/dependency>/g)) {
         const g = (/<groupId>([^<]+)<\/groupId>/.exec(m[1]) || [])[1];
         const a = (/<artifactId>([^<]+)<\/artifactId>/.exec(m[1]) || [])[1];
@@ -284,7 +286,7 @@ export function analyze(root, opts = {}, fetch = fetchText) {
   }
   const recipes = steps.filter((s) => RECIPES[s]).map((s) => ({ line: s, recipe: RECIPES[s] }));
   return {
-    buildTool: inv.buildTool, modules: uniq(inv.modules), current: { boot: inv.boot, kotlin: inv.kotlin, java: inv.java, gradle: inv.gradle, maven: inv.maven, cloud: inv.cloud },
+    buildTool: inv.buildTool, modules: uniq(inv.modules), parent: inv.parent, current: { boot: inv.boot, kotlin: inv.kotlin, java: inv.java, gradle: inv.gradle, maven: inv.maven, cloud: inv.cloud },
     from, fromFull, to, latestBoot, beyond, steps, kotlinFrom, kotlinTo, requirements: req, libs, code, latest, focus, recipes,
     usesKotlin: inv.files.some((f) => f.rel.endsWith(".kt")), deps: inv.deps.length,
   };
@@ -299,6 +301,7 @@ export function formatText(root, r) {
   L();
   L("## Current");
   L(`- Spring Boot: ${src(r.current.boot)}`);
+  if (!r.current.boot.length && r.parent) L(`  - ⚠ parent POM \`${r.parent.group}:${r.parent.artifact}:${r.parent.version}\` (${r.parent.file}) probably manages Boot: ask which Boot version it brings`);
   L(`- Kotlin: ${src(r.current.kotlin)}`);
   L(`- Java: ${src(r.current.java)}`);
   if (r.current.gradle.length || r.buildTool === "gradle") L(`- Gradle: ${src(r.current.gradle)}`);

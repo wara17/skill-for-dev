@@ -8,7 +8,7 @@
     {
       "name": "kiritor",
       "source": "./kiritor",
-      "description": "Kiritor dev toolkit: next-js-starto (Next.js rules and conventions), nocode-kt-ia (read-only impact analysis for Kotlin + Spring Boot), nocode-kt-change-review and nocode-next-change-review (compare changed code with the old: regressions, what to test, fixes), nocode-bug-trace (stack trace or error to the failing code and suspect commits, Kotlin, Next.js and Go), nocode-kt-upgrade-plan and nocode-next-upgrade-plan (upgrade plans for Spring Boot/Kotlin and Next.js/React), skill-explainer (usage guide for one skill, several, or a chain), and more to come."
+      "description": "Kiritor dev toolkit: next-js-starto and kt-springboot-starto (rules, conventions and CODEBASE.md for Next.js and Kotlin + Spring Boot, gated by version), nocode-kt-ia (read-only impact analysis for Kotlin + Spring Boot), nocode-kt-change-review and nocode-next-change-review (compare changed code with the old: regressions, what to test, fixes), nocode-bug-trace (stack trace or error to the failing code and suspect commits, Kotlin, Next.js and Go), nocode-kt-upgrade-plan and nocode-next-upgrade-plan (upgrade plans for Spring Boot/Kotlin and Next.js/React), skill-explainer (usage guide for one skill, several, or a chain), and more to come."
     }
   ]
 }

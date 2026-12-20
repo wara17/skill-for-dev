@@ -375,6 +375,17 @@ test("main: usage and errors, json, CLI", () => {
   assert.match(out, /WebSecurityConfigurerAdapter/);
 });
 
+test("inventory: Boot in settings.gradle pluginManagement; corporate parent POM reported when Boot is unknown", () => {
+  const g = fixture({ "settings.gradle.kts": 'pluginManagement { plugins { id("org.springframework.boot") version "3.3.2" } }\n', "build.gradle.kts": 'plugins { id("org.springframework.boot") }\n' });
+  assert.deepEqual(m.inventory(g).boot, [{ version: "3.3.2", file: "settings.gradle.kts:1", how: "pluginManagement" }]);
+  const p = fixture({ "pom.xml": "<project>\n<parent><groupId>com.corp</groupId><artifactId>corp-parent</artifactId><version>7.1.0</version></parent>\n</project>", "sub/pom.xml": "<project><parent><artifactId>x</artifactId></parent></project>" });
+  const r = m.analyze(p, { boot: "3.5" });
+  assert.deepEqual(r.parent, { group: "com.corp", artifact: "corp-parent", version: "7.1.0", file: "pom.xml:2" });
+  assert.match(m.formatText(p, r), /parent POM `com\.corp:corp-parent:7\.1\.0`/);
+  const q = fixture({ "pom.xml": "<project><parent><relativePath/></parent></project>" });
+  assert.deepEqual(m.inventory(q).parent, { group: "", artifact: "", version: "", file: "pom.xml:1" });
+});
+
 test("shared versions.mjs is identical in both upgrade skills", () => {
   assert.equal(fs.readFileSync(path.join(DIR, "versions.mjs"), "utf8"), fs.readFileSync(path.join(SKILLS, "nocode-next-upgrade-plan/scripts/versions.mjs"), "utf8"));
 });

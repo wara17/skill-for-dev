@@ -2,6 +2,8 @@
 
 Before writing this file for a project, check the installed Next version's docs in `node_modules/next/dist/docs/` (getting-started/fetching-data, mutating-data, caching; guides/data-security). Caching rules differ by version and by `cacheComponents` in next.config. Write what the installed version does.
 
+Written for Next 15+ with React 19. For older apps, apply `version-gates.md` while copying: 13–14 have sync `params` and cached-by-default `fetch` (write the cache option explicitly) and use React 18 form hooks; Server Actions need 14 (or 13.4+ with the experimental flag); below 13.4 use the Pages Router notes there.
+
 ## Decision table (copy into docs/conventions/data-fetching.md, drop rows the project does not use)
 
 | Situation | Use | Not |

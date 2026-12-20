@@ -46,7 +46,7 @@ For a high-level estimate (planning, sizing a ticket, deciding whether to split)
 
 ## 2. Context (cheap first)
 
-1. If `docs/codebase/CODEBASE.md` (or `CODEBASE.md`) exists, read it: stack, layering, MVC/WebFlux, transaction convention, test command, ⚠️ Watch out. Note its `Last updated` date; older than 2 weeks → say so in the report (do not regenerate it, that is `codebase-summary-kt-springboot`'s job).
+1. If `docs/codebase/CODEBASE.md` (or `CODEBASE.md`) exists, read it: stack, layering, MVC/WebFlux, transaction convention, test command, ⚠️ Watch out. Note its `Last updated` date; older than 2 weeks → say so in the report (do not regenerate it, that is the job of `kt-springboot-starto codebase` or `codebase-summary-kt-springboot`).
 2. If it does not exist, run the index once:
 
 ```bash

@@ -325,3 +325,57 @@ test("unit test runner: none, vitest, jest, both; e2e tools do not count", () =>
   const both = scan(fixture({ "package.json": pkg({ jest: "30", vitest: "5" }) }));
   assert.equal(both.testRunner.unit, "both");
 });
+
+test("versions: installed version from the lockfile wins over the range; gates per era", () => {
+  const lock = { packages: { "node_modules/next": { version: "14.2.5" }, "node_modules/react": { version: "18.3.1" } } };
+  const r = scan(fixture({ "package.json": pkg({ next: "^14.0.0", react: "^18.2.0" }, { engines: { node: ">=18.17" } }), "package-lock.json": JSON.stringify(lock), ".nvmrc": "v20\n", "app/page.tsx": "x" }));
+  assert.equal(r.versions.next.installed, "14.2.5");
+  assert.equal(r.versions.next.from, "package-lock.json");
+  assert.equal(r.versions.era, "early App Router (13.4–14: fetch cached by default, sync params)");
+  const open = (id) => r.versions.gates.find((g) => g.id === id).open;
+  assert.equal(open("server-actions"), true);
+  assert.equal(open("async-request-apis"), false);
+  assert.equal(open("fetch-uncached"), false);
+  assert.deepEqual(r.versions.reactGates.map((g) => g.open), [false, false, true]);
+  assert.equal(r.versions.starterCode, "no: rules only (templates need Next 15+ and React 19)");
+  assert.deepEqual(r.versions.requires, { node: "18.17", react: "18.2" });
+  assert.deepEqual(r.versions.node, ["engines >=18.17", ".nvmrc v20"]);
+  const text = formatText(r);
+  assert.match(text, /next 14\.2\.5 \(package-lock\.json\)/);
+  assert.match(text, /⛔ async params/);
+  assert.match(text, /✅ useFormState from react-dom .*\(React 18\.0–<19\.0\)/);
+});
+
+test("versions: pnpm lock, Next 16 + React 19, Next 15, Pages era, unknown, beyond the table", () => {
+  const pnpm = "importers:\n  .:\n    dependencies:\n      next:\n        specifier: ^16.0.0\n        version: 16.5.1(react@19.2.0)\n      react:\n        specifier: ^19.2.0\n        version: 19.2.0\n";
+  const v16 = scan(fixture({ "package.json": pkg({ next: "^16.0.0", react: "^19.2.0" }), "pnpm-lock.yaml": pnpm, "app/page.tsx": "x" })).versions;
+  assert.equal(v16.next.installed, "16.5.1");
+  assert.equal(v16.era, "Next 16+ (proxy.ts, cacheComponents, Turbopack)");
+  assert.equal(v16.starterCode, "yes (tested on 16)");
+  assert.equal(v16.gates.every((g) => g.open), true);
+  const v15 = scan(fixture({ "package.json": pkg({ next: "15.1.0", react: "19.0.0" }), "app/page.tsx": "x" })).versions;
+  assert.equal(v15.next.from, "package.json range");
+  assert.equal(v15.era, "Next 15 (async request APIs, React 19)");
+  assert.match(v15.starterCode, /^adapt/);
+  assert.equal(scan(fixture({ "package.json": pkg({ next: "16.0.0", react: "18.3.0" }), "app/page.tsx": "x" })).versions.starterCode.startsWith("adapt"), true);
+  const v12 = scan(fixture({ "package.json": pkg({ next: "12.3.4", react: "17.0.2" }), "bun.lockb": "", "pages/index.tsx": "x" })).versions;
+  assert.equal(v12.era, "Pages Router era (≤ 13.3)");
+  assert.equal(v12.requires.node, "16.14");
+  const unknown = scan(fixture({ "package.json": pkg({ next: "latest" }), "yarn.lock": "", "app/page.tsx": "x" }));
+  assert.equal(unknown.versions.unknown, true);
+  assert.equal(unknown.versions.gates.every((g) => g.open === null), true);
+  assert.equal(unknown.versions.starterCode, "unknown: ask the Next version first");
+  const ut = formatText(unknown);
+  assert.match(ut, /Next version not found/);
+  assert.match(ut, /❔ App Router stable/);
+  assert.match(ut, /react \? \(not found\)/);
+  const v17 = scan(fixture({ "package.json": pkg({ next: "17.0.0", react: "19.3.0" }), "app/page.tsx": "x" }));
+  assert.equal(v17.versions.beyondTable, true);
+  assert.equal(v17.versions.requires.node, "20.9");
+  assert.match(formatText(v17), /newer than this skill's gate table/);
+});
+
+test("shared scripts are identical to nocode-next-upgrade-plan", () => {
+  const here2 = path.dirname(SCRIPT);
+  for (const f of ["next-upgrade.mjs", "next-rules.mjs", "versions.mjs"]) assert.equal(fs.readFileSync(path.join(here2, f), "utf8"), fs.readFileSync(path.resolve(here2, "../../nocode-next-upgrade-plan/scripts", f), "utf8"), f);
+});

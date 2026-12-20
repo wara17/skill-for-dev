@@ -46,7 +46,7 @@ Monorepo: run the script on the Next app folder (the one with `next.config.*`), 
 
 Read, if present:
 - `AGENTS.md` and `docs/conventions/*.md` (written by `next-js-starto`): structure, import boundaries, data fetching, auth/security, UI adapter, testing and coverage gate, MFE. These are the convention baseline for step 7.
-- `docs/codebase/CODEBASE.md` (from `codebase-summary-nextjs`).
+- `docs/codebase/CODEBASE.md` (from `next-js-starto` or `codebase-summary-nextjs`).
 - `.task/{slug}-ac.md` (from `dev-workflow`) and `.task/{slug}-ia.md` if an IA exists.
 - The requirement: the user's message, a Jira key (`requirement-version-resolver` if installed), or the PR description.
 

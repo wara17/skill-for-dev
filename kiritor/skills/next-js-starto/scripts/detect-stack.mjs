@@ -7,6 +7,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { lockedVersion } from "./next-upgrade.mjs";
+import { NEXT } from "./next-rules.mjs";
+import { parse, cmp } from "./versions.mjs";
+import { NEXT_GATES, REACT_GATES, nextEra, starterSupport } from "./next-gates.mjs";
 
 const IGNORE = new Set(["node_modules", ".next", ".git", "dist", "build", "out", "coverage", ".turbo", ".vercel"]);
 const CODE_EXT = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
@@ -187,6 +191,33 @@ export function detectStack(rootArg = ".", { maxFiles = MAX_FILES } = {}) {
     testFiles: counters.testFiles,
   };
 
+  // ---------- versions: installed (lockfile) over declared range ----------
+  let lock = null;
+  if (lockfile?.[0] === "package-lock.json") lock = { kind: "npm", json: readJson("package-lock.json") };
+  else if (lockfile && lockfile[0] !== "bun.lockb") lock = { kind: lockfile[1], text: readText(lockfile[0]) };
+  const versionOf = (name) => {
+    const declared = ver(name);
+    const installed = lockedVersion(lock, name);
+    const p = parse(installed || declared || "");
+    return { declared, installed, effective: p ? `${p.major}.${p.minor ?? 0}` : "", from: installed ? lockfile[0] : declared ? "package.json range" : "" };
+  };
+  const nextV = versionOf("next");
+  const reactV = versionOf("react");
+  const nodeSources = [pkg.engines?.node && `engines ${pkg.engines.node}`, exists(".nvmrc") && `.nvmrc ${readText(".nvmrc").trim()}`, exists(".node-version") && `.node-version ${readText(".node-version").trim()}`].filter(Boolean);
+  const nextMajor = parse(nextV.effective)?.major;
+  const req = nextMajor ? NEXT[Math.min(Math.max(nextMajor, 13), 16)] : null;
+  const gateOpen = (g, v) => (v ? cmp(v, g.since) >= 0 && (!g.until || cmp(v, g.until) < 0) : null);
+  const versions = {
+    next: nextV, react: reactV, node: nodeSources,
+    era: nextEra(cmp, nextV.effective),
+    unknown: !nextV.effective,
+    beyondTable: !!nextMajor && nextMajor > 16,
+    requires: req ? { node: req.node, react: req.react } : null,
+    gates: NEXT_GATES.map((g) => ({ ...g, open: gateOpen(g, nextV.effective) })),
+    reactGates: REACT_GATES.map((g) => ({ ...g, open: gateOpen(g, reactV.effective) })),
+    starterCode: starterSupport(cmp, nextV.effective, reactV.effective),
+  };
+
   const aiFiles = ["AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md", "docs/codebase/STRUCTURE.md", "docs/codebase/CODEBASE.md", "docs/conventions/stack-decisions.md"].filter(exists);
   const eslintConfig = ["eslint.config.mjs", "eslint.config.js", "eslint.config.ts", ".eslintrc.json", ".eslintrc.js", ".eslintrc.cjs", ".eslintrc"].find(exists) ?? null;
 
@@ -201,6 +232,7 @@ export function detectStack(rootArg = ".", { maxFiles = MAX_FILES } = {}) {
       pathAlias: tsconfig?.compilerOptions?.paths ? Object.keys(tsconfig.compilerOptions.paths) : [],
       sourceFiles: files.length,
     },
+    versions,
     structure: {
       router: appDir && pagesDir ? "both (mid-migration)" : appDir ? "app" : pagesDir ? "pages" : "none",
       appDir, pagesDir, srcDir, srcFolders: topSrc,
@@ -274,6 +306,16 @@ export function formatText(result) {
     `# Stack scan: ${p.name ?? "(unnamed)"}`,
     "",
     `- next ${j(p.next)} · react ${j(p.react)} · typescript ${j(p.typescript)} (strict: ${j(p.tsStrict)}) · pm: ${p.packageManager}`,
+    "",
+    "## Versions",
+    `- next ${result.versions.next.installed || result.versions.next.declared || "?"} (${result.versions.next.from || "not found"}) · react ${result.versions.react.installed || result.versions.react.declared || "?"} (${result.versions.react.from || "not found"}) · ${result.versions.era}`,
+    result.versions.unknown ? "- ⚠️ Next version not found (no `next` dependency, or `latest`/workspace range): ask the user before choosing version-gated rules" : null,
+    result.versions.beyondTable ? "- ⚠️ newer than this skill's gate table (16): read the release notes for the newer majors" : null,
+    result.versions.requires ? `- needs Node ≥ ${result.versions.requires.node}, React ≥ ${result.versions.requires.react} (App Router) · Node in repo: ${j(result.versions.node)}` : null,
+    `- starter code: ${result.versions.starterCode}`,
+    ...result.versions.gates.map((g) => `- ${g.open === null ? "❔" : g.open ? "✅" : "⛔"} ${g.feature} (Next ${g.since})`),
+    ...result.versions.reactGates.map((g) => `- ${g.open === null ? "❔" : g.open ? "✅" : "⛔"} ${g.feature} (React ${g.since}${g.until ? `–<${g.until}` : "+"})`),
+    "",
     `- scripts: ${j(p.scripts)}`,
     `- router: ${s.router} (app: ${j(s.appDir)}, pages: ${j(s.pagesDir)}) · src/: ${s.srcDir ? j(s.srcFolders) : "no"}`,
     `- proxy.ts: ${j(s.proxyFile)} · middleware: ${j(s.middlewareFile)} · cacheComponents: ${s.cacheComponents}`,
