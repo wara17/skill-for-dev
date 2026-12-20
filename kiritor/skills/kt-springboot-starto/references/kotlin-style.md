@@ -32,6 +32,8 @@ Project-specific rules only. Do not restate the Kotlin coding conventions; link 
 ## Clean code
 - Functions do one thing; prefer early returns. Use expression bodies for one-liners only.
 - `sealed` hierarchies for closed sets of results or errors; `when` exhaustive without `else`.
+- Kotlin 1.9+: `Enum.entries` instead of `values()`, `data object` for stateless singletons in sealed hierarchies. Below 1.9: leave these out of the rules.
+- Kotlin 2.0+ (K2): annotation processing via KSP where the library supports it; kapt only where it is required (for example MapStruct, until it ships KSP support).
 - Extension functions for mapping and small helpers near their types. No `Utils` god objects.
 - Name by domain (`CreditScoreClient`, not `ApiHelper`).
 - Lint: run the repo's command (scan: ktlint / detekt / spotless) before calling work done.

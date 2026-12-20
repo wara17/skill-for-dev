@@ -23,6 +23,20 @@ A rule is only valid on the Boot lines where its choice exists. The scanner mark
 | 4.0 | Jackson 3 (`tools.jackson`) | Imports and custom (de)serializers change |
 | 4.0 | JSpecify nullness in Spring APIs | Kotlin sees non-null types; some `!!` and `?` around Spring APIs change |
 
+## Kotlin gates
+
+| Kotlin | Opens | Rule effect |
+|---|---|---|
+| 1.9 | `Enum.entries`, `data object` | Use `entries` instead of `values()` in new code |
+| 2.0 | K2 compiler | Prefer KSP over kapt; compiler plugins (allopen, noarg, jpa, spring) must match |
+| 2.2 | Guard conditions in `when`, non-local break/continue | Allowed in new code; Kotlin 2.2 is the Boot 4 baseline |
+
+## Unknown, old and new versions
+
+- **Unknown** (❔): the version comes from somewhere the scan cannot read, usually a corporate parent POM or a convention plugin. Ask, then re-run with `--boot`. Never fall back to the oldest rules silently.
+- **Older than the table** (1.x, 2.0–2.5): every gate is closed. Rules describe what exists on that line. Modern options go only into "Revisit after an upgrade".
+- **Newer than the table:** gates up to 4.0 are open. Read the newer release notes, and add anything new as TODO rows.
+
 ## HTTP client by Boot line (most asked)
 
 | Boot | New code | Legacy (keep, move when touched) | Notes |

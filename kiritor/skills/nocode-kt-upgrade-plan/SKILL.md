@@ -48,7 +48,7 @@ node <skill>/scripts/kt-upgrade.mjs <repo-root> [--boot <target>] [--java <n>] [
 ```
 
 It prints:
-- **Current**: Boot (plugin, parent POM, BOM, catalog), Kotlin, Java (toolchain, `jvmTarget`, `sourceCompatibility`, POM properties, `.java-version`, `.sdkmanrc`, `.tool-versions`, Dockerfile), Gradle/Maven wrapper, Spring Cloud — each with `file:line`.
+- **Current**: Boot (plugin, parent POM, BOM, catalog, `settings.gradle` pluginManagement; when only a corporate parent POM is found, the report names it: ask the user which Boot version it brings, never guess), Kotlin, Java (toolchain, `jvmTarget`, `sourceCompatibility`, POM properties, `.java-version`, `.sdkmanrc`, `.tool-versions`, Dockerfile), Gradle/Maven wrapper, Spring Cloud — each with `file:line`.
 - **Target and steps**, with a warning when the target is newer than the skill's table.
 - **Required versions** (Java, Kotlin, Gradle, Maven, Cloud train) ✅/❌, and what the target BOM manages (Framework, Security, Hibernate, Flyway, Jackson, springdoc pairing).
 - **Libraries**: rules for known blockers and required majors (from `<skill>/scripts/kt-rules.mjs`).

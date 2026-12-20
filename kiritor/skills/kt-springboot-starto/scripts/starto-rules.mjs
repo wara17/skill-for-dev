@@ -106,6 +106,24 @@ export const GATES = [
   { id: "jspecify", since: "4.0", feature: "JSpecify nullness in Spring APIs (Kotlin sees non-null types)" },
 ];
 
+// Kotlin language gates: rules in kotlin-style.md that depend on the Kotlin version.
+export const KOTLIN_GATES = [
+  { id: "entries", since: "1.9", feature: "`Enum.entries` instead of `values()`; `data object`" },
+  { id: "k2", since: "2.0", feature: "K2 compiler (prefer KSP over kapt; compiler plugins must support K2)" },
+  { id: "guard-when", since: "2.2", feature: "guard conditions in `when`, non-local break/continue (stable)" },
+];
+
+// Rough era of a Boot line, so the report can say which world the repo lives in.
+export function era(cmp, boot) {
+  if (!boot) return "unknown";
+  if (cmp(boot, "3.0") < 0) return "Boot 2.x or older (javax, no RestClient/ProblemDetail)";
+  if (cmp(boot, "4.0") < 0) return "Boot 3.x (jakarta)";
+  return "Boot 4.x (Spring Framework 7, Jackson 3)";
+}
+
+// Axes whose advice depends on the Boot line: with an unknown version they must be asked, not guessed.
+export const GATED_AXES = new Set(["http", "data", "errors", "concurrency", "springmocks", "testdb"]);
+
 const atLeast = (cmp, boot, l) => !!boot && cmp(boot, l) >= 0;
 
 // Default advice for an axis, given the Boot line, what is used and project facts. Returns { recommend, why }.
@@ -113,6 +131,7 @@ const atLeast = (cmp, boot, l) => !!boot && cmp(boot, l) >= 0;
 export function advise(axisId, ctx) {
   const { boot, cmp, used, reactive, java } = ctx;
   const has = (id) => used.includes(id);
+  if (!boot && GATED_AXES.has(axisId)) return { recommend: "ask: Spring Boot version unknown", why: "the choices depend on the Boot line; confirm it first" };
   switch (axisId) {
     case "http":
       if (atLeast(cmp, boot, "4.0")) return { recommend: "RestClient + @HttpExchange interfaces (HTTP service clients)", why: "Boot 4 configures HTTP service clients; RestTemplate is legacy" };

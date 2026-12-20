@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Read-only scan of a Kotlin + Spring Boot repo for kt-springboot-starto.
-// Usage: node detect-kt-stack.mjs <repo> [--json] [--max <n>] [--today YYYY-MM-DD]
+// Usage: node detect-kt-stack.mjs <repo> [--json] [--max <n>] [--boot <version>] [--today YYYY-MM-DD]
+// --boot overrides the detected Spring Boot version (use it when the version comes from a corporate parent POM).
 // Prints: versions (Boot / Kotlin / Java / build tool, with the file each comes from) and the version gates they open;
 // architecture style (layered / package-by-feature / hexagonal) with top packages and layer violations; usage counts
 // per convention axis (HTTP client, data access, errors, mapping, config, concurrency, logging, messaging, tests) with
@@ -16,7 +17,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { walk, inventory } from "./kt-upgrade.mjs";
 import { cmp, line } from "./versions.mjs";
-import { AXES, RISKS, GATES, advise } from "./starto-rules.mjs";
+import { AXES, RISKS, GATES, KOTLIN_GATES, era, advise } from "./starto-rules.mjs";
 
 const uniq = (a) => [...new Set(a)];
 const isCode = (r) => /\.(kt|java)$/.test(r);
@@ -206,10 +207,11 @@ export function codebaseStatus(root, rels, today) {
 }
 
 export function aiFiles(root, rels) {
+  const decided = rels.includes("docs/conventions/stack-decisions.md") ? (/Spring Boot\s+(\d+\.\d+(?:\.\d+)?)/.exec(fs.readFileSync(path.join(root, "docs/conventions/stack-decisions.md"), "utf8")) || [])[1] || "" : "";
   const list = ["AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md", "docs/codebase/STRUCTURE.md", "docs/conventions/stack-decisions.md"].filter((r) => rels.includes(r));
   const agents = rels.includes("AGENTS.md") ? fs.readFileSync(path.join(root, "AGENTS.md"), "utf8") : "";
   const conventions = rels.filter((r) => /^docs\/conventions\/[\w-]+\.md$/.test(r));
-  return { list, conventions, kiritorBlock: agents.includes("<!-- BEGIN:kiritor -->"), agentsLines: agents ? agents.split("\n").length : 0 };
+  return { list, conventions, kiritorBlock: agents.includes("<!-- BEGIN:kiritor -->"), agentsLines: agents ? agents.split("\n").length : 0, decidedBoot: decided };
 }
 
 export function gitFacts(root) {
@@ -234,7 +236,7 @@ const DEP_SIGNALS = [
   ["postgresql", /^org\.postgresql:/], ["mysql", /^(com\.mysql|mysql):/], ["oracle", /^com\.oracle\.database/], ["mariadb", /^org\.mariadb/],
 ];
 
-export function detect(rootArg, { max = 8, today = new Date().toISOString().slice(0, 10) } = {}) {
+export function detect(rootArg, { max = 8, today = new Date().toISOString().slice(0, 10), boot: bootArg = "" } = {}) {
   const root = path.resolve(rootArg);
   const rels = walk(root);
   const inv = inventory(root);
@@ -244,7 +246,7 @@ export function detect(rootArg, { max = 8, today = new Date().toISOString().slic
   });
   const main = code.filter((f) => !f.test);
   const tests = code.filter((f) => f.test);
-  const bootV = inv.boot.map((x) => x.version).sort(cmp).pop() || "";
+  const bootV = bootArg || inv.boot.map((x) => x.version).sort(cmp).pop() || "";
   const boot = line(bootV);
   const kotlin = first(inv.kotlin);
   const java = inv.java.map((x) => x.version).sort(cmp).pop() || "";
@@ -261,7 +263,7 @@ export function detect(rootArg, { max = 8, today = new Date().toISOString().slic
     const pool = axis.scope === "test" ? tests : main;
     const choices = axis.choices.map((c) => {
       const files = pool.filter((f) => c.re.test(f.text)).map((f) => f.rel);
-      const available = !c.since || !boot || cmp(boot, c.since) >= 0;
+      const available = !c.since ? true : boot ? cmp(boot, c.since) >= 0 : null;
       const legacy = !!(c.legacyFrom && boot && cmp(boot, c.legacyFrom) >= 0);
       return { id: c.id, label: c.label, count: files.length, files: files.slice(0, max), more: Math.max(0, files.length - max), available, since: c.since || "", legacy };
     });
@@ -276,28 +278,32 @@ export function detect(rootArg, { max = 8, today = new Date().toISOString().slic
     return { id: r.id, label: r.label, count: files.length, files: files.slice(0, max) };
   }).filter((r) => r.count);
 
-  const gates = GATES.map((g) => ({ ...g, open: !!boot && cmp(boot, g.since) >= 0 && (!g.java || Number(java) >= Number(g.java)) }));
+  const gates = GATES.map((g) => ({ ...g, open: boot ? cmp(boot, g.since) >= 0 && (!g.java || Number(java) >= Number(g.java)) : null }));
+  const kotlinGates = KOTLIN_GATES.map((g) => ({ ...g, open: kotlin ? cmp(kotlin, g.since) >= 0 : null }));
+  const ai = aiFiles(root, rels);
+  const decided = line(ai.decidedBoot);
+  const openedSince = decided && boot && cmp(boot, decided) > 0 ? GATES.filter((g) => cmp(g.since, decided) > 0 && cmp(g.since, boot) <= 0).map((g) => g.id) : [];
   const arch = architecture(main, rootPkg);
   const eps = ctl.flatMap(endpoints);
   const ents = main.flatMap(entities);
   const services = main.filter((f) => /@Service\b/.test(f.text)).map((f) => (/class\s+(\w+)/.exec(f.text) || [])[1]).filter(Boolean);
   const topics = uniq(main.flatMap((f) => [...f.text.matchAll(/@KafkaListener\s*\([^)]*topics\s*=\s*\[?([^\])]*)/g)].flatMap((m) => strings(m[1])))).sort();
   const buildTexts = inv.files.filter((f) => f.kind === "build").map((f) => f.text);
-  const mode = !main.length ? "new" : aiFiles(root, rels).kiritorBlock ? "refresh" : "existing";
+  const mode = !main.length ? "new" : ai.kiritorBlock ? "refresh" : "existing";
 
   return {
     root, mode,
-    versions: { boot: bootV, bootLine: boot, bootFrom: inv.boot[0]?.file || "", kotlin, java, buildTool: inv.buildTool, gradle: first(inv.gradle), maven: first(inv.maven), cloud: first(inv.cloud), javaSources: inv.java.map((x) => `${x.version} (${x.file})`), bootConflict: uniq(inv.boot.map((x) => x.version)).length > 1 },
+    versions: { boot: bootV, bootLine: boot, era: era(cmp, boot), bootFrom: bootArg ? "--boot" : inv.boot[0]?.file || "", parent: inv.parent, kotlin, java, buildTool: inv.buildTool, gradle: first(inv.gradle), maven: first(inv.maven), cloud: first(inv.cloud), javaSources: inv.java.map((x) => `${x.version} (${x.file})`), bootConflict: uniq(inv.boot.map((x) => x.version)).length > 1 },
     modules: uniq(inv.modules).sort(), deps, rootPkg, app: app?.rel || "",
     files: { main: main.length, test: tests.length },
     web: reactive ? (deps.includes("web") ? "mixed (MVC + WebFlux)" : "WebFlux") : deps.includes("web") || ctl.length ? "MVC" : "none",
     architecture: { ...arch, violations: violations(main, rootPkg).slice(0, max) },
-    axes, risks, gates,
+    axes, risks, gates, kotlinGates, upgrade: { decidedBoot: ai.decidedBoot, gatesOpenedSince: openedSince },
     api: { controllers: ctl.length, endpoints: eps.length, sample: eps.slice(0, max * 2) },
     services: { count: services.length, sample: services.slice(0, max * 2) },
     entities: ents, migrations: migrations(rels), config, kafkaTopics: topics,
     commands: commands(root, rels, buildTexts),
-    git: gitFacts(root), codebase: codebaseStatus(root, rels, today), ai: aiFiles(root, rels),
+    git: gitFacts(root), codebase: codebaseStatus(root, rels, today), ai,
   };
 }
 
@@ -307,16 +313,20 @@ export function formatText(r) {
   const v = r.versions;
   const o = [];
   o.push(`# kt-springboot-starto scan: ${r.root}`, "", `Mode: ${r.mode} · files: ${r.files.main} main, ${r.files.test} test · web: ${r.web}`, "");
-  o.push("## Versions", `- Spring Boot ${v.boot || "?"} (${v.bootFrom || "not found"})${v.bootConflict ? " ⚠️ several Boot versions declared" : ""}`, `- Kotlin ${v.kotlin || "?"} · Java ${v.java || "?"}${v.javaSources.length > 1 ? ` (${v.javaSources.join("; ")})` : ""}`, `- Build: ${v.buildTool}${v.gradle ? ` (Gradle ${v.gradle})` : ""}${v.maven ? ` (Maven ${v.maven})` : ""} · modules: ${list(r.modules)}${v.cloud ? ` · Spring Cloud ${v.cloud}` : ""}`, `- Dependencies: ${list(r.deps)}`, "");
+  o.push("## Versions", `- Spring Boot ${v.boot || "?"} (${v.bootFrom || "not found"})${v.bootConflict ? " ⚠️ several Boot versions declared" : ""} · ${v.era}`, `- Kotlin ${v.kotlin || "?"} · Java ${v.java || "?"}${v.javaSources.length > 1 ? ` (${v.javaSources.join("; ")})` : ""}`, `- Build: ${v.buildTool}${v.gradle ? ` (Gradle ${v.gradle})` : ""}${v.maven ? ` (Maven ${v.maven})` : ""} · modules: ${list(r.modules)}${v.cloud ? ` · Spring Cloud ${v.cloud}` : ""}`, `- Dependencies: ${list(r.deps)}`, "");
+  if (!v.boot) o.push(`- ⚠️ Spring Boot version not found${v.parent ? `: parent POM \`${v.parent.group}:${v.parent.artifact}:${v.parent.version}\` (${v.parent.file}) probably manages it` : ""}. Ask the user, then re-run with \`--boot <version>\`. Version-gated advice below says "ask".`, "");
+  const mark = (open) => (open === null ? "❔" : open ? "✅" : "⛔");
   o.push("## Version gates (open = usable on this Boot line)");
-  for (const g of r.gates) o.push(`- ${g.open ? "✅" : "⛔"} ${g.feature} (Boot ${g.since}${g.java ? `, Java ${g.java}` : ""})`);
+  for (const g of r.gates) o.push(`- ${mark(g.open)} ${g.feature} (Boot ${g.since}${g.java ? `, Java ${g.java}` : ""})`);
+  for (const g of r.kotlinGates) o.push(`- ${mark(g.open)} ${g.feature} (Kotlin ${g.since})`);
+  if (r.upgrade.gatesOpenedSince.length) o.push(`- ⬆️ Opened since the decisions were written for Boot ${r.upgrade.decidedBoot}: ${r.upgrade.gatesOpenedSince.join(", ")} → refresh these rules`);
   o.push("", "## Architecture", `- Root package: ${r.rootPkg || "?"} (${r.app || "no @SpringBootApplication"})`, `- Style: ${r.architecture.style} (votes ${Object.entries(r.architecture.votes).map(([k, n]) => `${k} ${n}`).join(", ")})`);
   for (const t of r.architecture.topPackages.slice(0, 12)) o.push(`  - ${t.name} (${t.files})${t.subs.length ? `: ${t.subs.join(", ")}` : ""}`);
   for (const x of r.architecture.violations) o.push(`- ⚠️ ${x.rule}: ${x.file} → ${x.target}`);
   o.push("", "## Convention axes");
   for (const a of r.axes) {
     o.push(`### ${a.title}: ${a.status}`);
-    for (const c of a.choices.filter((c) => c.count)) o.push(`- ${c.label}: ${c.count}${c.legacy ? " (legacy on this Boot line)" : ""}${!c.available ? ` ⚠️ needs Boot ${c.since}` : ""}: ${c.files.join(", ")}${c.more ? ` …(+${c.more})` : ""}`);
+    for (const c of a.choices.filter((c) => c.count)) o.push(`- ${c.label}: ${c.count}${c.legacy ? " (legacy on this Boot line)" : ""}${c.available === false ? ` ⚠️ needs Boot ${c.since}` : ""}: ${c.files.join(", ")}${c.more ? ` …(+${c.more})` : ""}`);
     o.push(`- Recommended: ${a.recommend} (${a.why})`);
   }
   o.push("", "## Risks");
@@ -348,15 +358,16 @@ export function formatText(r) {
 }
 
 export function main(argv = process.argv.slice(2), out = process.stdout) {
-  const a = { root: "", json: false, max: 8, today: undefined };
+  const a = { root: "", json: false, max: 8, today: undefined, boot: "" };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--json") a.json = true;
     else if (argv[i] === "--max") a.max = Number(argv[++i]) || 8;
     else if (argv[i] === "--today") a.today = argv[++i];
+    else if (argv[i] === "--boot") a.boot = argv[++i];
     else if (!a.root) a.root = argv[i];
   }
   if (!a.root) {
-    out.write("Usage: node detect-kt-stack.mjs <repo> [--json] [--max <n>] [--today YYYY-MM-DD]\n");
+    out.write("Usage: node detect-kt-stack.mjs <repo> [--json] [--max <n>] [--boot <version>] [--today YYYY-MM-DD]\n");
     return 2;
   }
   const root = path.resolve(a.root);
@@ -364,7 +375,7 @@ export function main(argv = process.argv.slice(2), out = process.stdout) {
     out.write(`Not a directory: ${root}\n`);
     return 2;
   }
-  const r = detect(root, { max: a.max, ...(a.today ? { today: a.today } : {}) });
+  const r = detect(root, { max: a.max, boot: a.boot, ...(a.today ? { today: a.today } : {}) });
   if (!r.versions.buildTool && r.mode !== "new") {
     out.write(`No build.gradle(.kts) or pom.xml under ${root}\n`);
     return 2;

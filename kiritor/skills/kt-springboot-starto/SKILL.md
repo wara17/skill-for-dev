@@ -1,7 +1,7 @@
 ---
 name: kt-springboot-starto
 description: "Set up or refresh one shared set of AI rules and the codebase summary for a Kotlin + Spring Boot repo. It scans versions and how the code really does things (architecture, HTTP client RestTemplate/RestClient/WebClient/Feign, data access, errors, DTO mapping, config, coroutines, logging, messaging, tests) and shows a Decision table with counts. Choices are gated by the Spring Boot version. It asks only what it cannot detect, then writes AGENTS.md, CLAUDE.md, a Copilot pointer, docs/codebase/CODEBASE.md, STRUCTURE.md and docs/conventions/*. `codebase` refreshes only CODEBASE.md (replaces codebase-summary-kt-springboot). Use for \"kt-springboot-starto\", \"set up Spring Boot conventions\", \"วางกฎโปรเจกต์ Kotlin/Spring\", \"ทำ AGENTS.md\", \"summarize codebase\", \"update CODEBASE.md\". Before project-wide work, run `codebase` if CODEBASE.md is missing or older than 2 weeks."
-argument-hint: "[codebase|refresh] [claude|copilot|both] [module=<path>]"
+argument-hint: "[codebase|refresh] [claude|copilot|both] [module=<path>] [boot=<version>]"
 ---
 
 # Kotlin Spring Boot Starto
@@ -19,9 +19,10 @@ Two jobs, two kinds of file:
 ## 0. Arguments and mode
 
 - `codebase`: only generate or update `docs/codebase/CODEBASE.md` (steps 1 and 4c, then verify). No questions, no convention changes. This is the mode to run automatically before project-wide work when CODEBASE.md is missing or older than 2 weeks.
-- `refresh`: re-run on a repo that already has the kiritor block. Show only what changed (new Boot line, new library, new mixed usage), keep user edits.
+- `refresh`: re-run on a repo that already has the kiritor block. Show only what changed (new Boot line, new library, new mixed usage), keep user edits. After an upgrade the scan lists the gates **opened since** the Boot version recorded in `stack-decisions.md`: propose the matching rule changes (for example `@MockBean` → `@MockitoBean` at 3.4) and ask before changing them.
 - Target: `claude`, `copilot` or `both`. **Default `both`; do not ask.** Content lives in AGENTS.md, so both costs nothing.
 - `module=<path>`: for a multi-module build, run for one module. Shared rules go in the root.
+- `boot=<version>`: the Spring Boot version, when the scan cannot find it (for example it comes from a corporate parent POM). Passed to the scanner as `--boot`.
 - Without `codebase` or `refresh`, detect the mode:
   - **new**: no Kotlin or Java main code yet.
   - **existing**: code, no `<!-- BEGIN:kiritor -->` block in AGENTS.md.
@@ -52,7 +53,17 @@ Then read what the script cannot judge:
 - the security config
 - existing AGENTS.md, CLAUDE.md, `.github/copilot-instructions.md`, `docs/codebase/*` and `docs/conventions/*`
 
-Version truth: rules depend on the Boot line. Use `references/version-gates.md`. If web access is available, confirm any gate you rely on against the Spring Boot release notes it links. Never invent versions, commands or libraries; mark unknowns `TODO`.
+### Version first
+
+The same skill serves old and new repos, so every rule is chosen for **this repo's versions**. Settle them before building the table:
+- **Boot found:** use it. The scan shows the era (2.x / 3.x / 4.x), which gates are open (✅) or closed (⛔), and the Kotlin gates.
+- **Boot not found** (scan says "version not found", gates show ❔, gated advice says "ask"): never guess. Ask the user which Boot version the repo runs on, naming the parent POM the scan found. Then re-run with `--boot <version>`. In `codebase` mode, write "Spring Boot: unknown (managed by {parent})" and add a Watch out line instead of asking.
+- **Several Boot versions declared** (modules disagree): ask which module this run is for (`module=`), or write rules per module.
+- **Older than the gate table** (Boot 1.x–2.x): fine. All gates are closed, rules use what exists on that line (javax, RestTemplate, `@MockBean`), and modern choices go only into "Revisit after an upgrade". Never push a modern API into an old repo.
+- **Newer than the gate table:** gates up to the table's last line are open. Read the release notes of the newer lines and add what changed as TODO rows. Do not assume nothing changed.
+- **Java and Kotlin** narrow the rules further: virtual threads need Java 21; `Enum.entries` and `data object` need Kotlin 1.9; K2 (Kotlin 2.0) prefers KSP over kapt.
+
+Use `references/version-gates.md`. If web access is available, confirm any gate you rely on against the release notes it links. Never invent versions, commands or libraries; mark unknowns `TODO`.
 
 No build file (Gradle or Maven): say so, and stop unless mode is new.
 

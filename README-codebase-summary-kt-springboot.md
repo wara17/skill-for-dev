@@ -1,5 +1,7 @@
 # สกิล Codebase Summary — Kotlin / Spring Boot
 
+> **เลิกใช้แล้ว:** ใช้ `/kiritor:kt-springboot-starto codebase` แทน ซึ่งสร้าง `docs/codebase/CODEBASE.md` ที่ path เดียวกัน (`dev-workflow` ใช้ต่อได้) อ่าน version ของ Spring Boot ก่อน และวางกฎตาม version ให้ด้วย ไฟล์ CODEBASE.md เดิมใช้ต่อได้ เมื่อย้ายแล้วให้ถอนสกิลนี้ออก AI จะได้ไม่เรียก skill สรุปสองตัว
+
 **ชื่อสกิล:** `codebase-summary-kt-springboot`
 
 ## สกิลนี้ทำอะไร

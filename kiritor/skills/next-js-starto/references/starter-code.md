@@ -2,6 +2,8 @@
 
 Templates live in `<skill>/assets/templates/`. They are starting points: adapt imports to the project's alias, folder names, libraries and backend. Never create something that already exists.
 
+Version support (scan: `starter code`): written and tested for Next 16 + React 19. Next 15: adapt (`middleware.ts` instead of `proxy.ts`, no cacheComponents). Below 15 or React 18: do not copy templates; write the rules only and list the templates under "after upgrade". See `version-gates.md`.
+
 ## Per item
 
 | Item | Template | Create when | If it already exists |

@@ -86,7 +86,7 @@ claude plugin install kiritor@skill-for-dev
 
 ## ไฟล์อื่นใน repo นี้
 
-- `codebase-summary-kt-springboot.skill` — สกิลสำหรับสแกน repo Kotlin/Spring Boot เพื่อสร้าง
+- `codebase-summary-kt-springboot.skill` — **(เลิกใช้แล้ว ใช้ `/kiritor:kt-springboot-starto codebase` แทน)** สกิลสำหรับสแกน repo Kotlin/Spring Boot เพื่อสร้าง
   `docs/codebase/CODEBASE.md` ที่ `dev-workflow` ใช้ต่อใน Step 2+3 และ Step 5 (อ่านคำสั่ง
   test) — ควรติดตั้งคู่กับ `dev-workflow`/`dev-workflow-th` เสมอถ้าโปรเจกต์เป็น
   Kotlin/Spring Boot เพราะ `dev-workflow` พึ่งพา `CODEBASE.md` โดยตรง

@@ -53,6 +53,7 @@
 - **new:** โปรเจกต์ใหม่ จะเสนอโครงทั้งหมดให้
 - **existing:** ยึดของเดิม และชี้จุดที่เขียนปนกันหรือมีความเสี่ยงให้
 - **refresh:** รันซ้ำได้ จะแก้เฉพาะของใน block kiritor ส่วนที่คุณเขียนเองอยู่ครบ
+- **ทุกโหมดอ่าน version ก่อน:** อ่าน Next/React ที่ติดตั้งจริงจาก lockfile แล้วเลือกกฎตามยุค เช่น Next 13–14 ไม่ใช้ `await params` และต้องใส่ cache ของ `fetch` เอง, React 18 ใช้ `useFormState`, ต่ำกว่า 16 ใช้ `middleware.ts` โค้ดตั้งต้นให้เฉพาะ Next 15+ ถ้าหา version ไม่เจอจะถาม (`references/version-gates.md`)
 - **codebase:** `/kiritor:next-js-starto codebase` อัปเดตแค่ `docs/codebase/CODEBASE.md` ไม่ถาม ไม่แตะกฎ ใช้ก่อนเริ่มงานใหญ่เมื่อไฟล์ไม่มีหรือเก่ากว่า 2 สัปดาห์ (AGENTS.md บอก AI ให้ทำเอง)
 
 พิมพ์ระบุ target ได้ เช่น `/kiritor:next-js-starto claude` ถ้าไม่ระบุจะสร้างไฟล์ให้ทั้ง Claude และ Copilot
@@ -72,6 +73,8 @@
 | < 3.2 | `RestTemplate` (หรือ `WebClient` ถ้าเป็น reactive) | - |
 | 3.2 – 3.5 | `RestClient` + `@HttpExchange` | `RestTemplate` |
 | 4.x | `RestClient` + HTTP service clients | `RestTemplate` |
+
+**อ่าน version ก่อนเสมอ:** repo เก่า (Boot 1.x–2.x) ได้กฎของรุ่นนั้น ไม่ยัด API ใหม่เข้าไป ส่วนของใหม่จะไปอยู่ในหัวข้อ "Revisit after an upgrade" แทน repo ใหม่กว่าตาราง skill จะสั่งให้อ่าน release notes เพิ่ม ถ้าหา version ไม่เจอ (เช่นมาจาก parent POM ของบริษัท หรือ `settings.gradle`) จะ**ถาม ไม่เดา** แล้วรันใหม่ด้วย `boot=<version>` หลังอัปเกรด `refresh` จะบอกว่ามี gate ไหนเปิดเพิ่มตั้งแต่เขียนกฎครั้งก่อน
 
 skill มีตาราง version gate (`references/version-gates.md`) ครอบคลุมเรื่องอื่นด้วย เช่น jakarta, ProblemDetail, `@ServiceConnection`, `JdbcClient`, virtual threads, `@MockitoBean`, structured logging, Jackson 3 จะไม่แนะนำของที่ใช้ไม่ได้ใน version นั้น และกฎทุกข้อที่ขึ้นกับ version จะเขียน Boot line กำกับไว้ เพื่อให้ `refresh` รู้ว่าต้องกลับมาดูอะไรหลังอัปเกรด
 
@@ -111,7 +114,7 @@ skill มีตาราง version gate (`references/version-gates.md`) คร�
 node kiritor/skills/kt-springboot-starto/scripts/detect-kt-stack.mjs <repo> [--json]
 ```
 
-`scripts/kt-upgrade.mjs`, `scripts/kt-rules.mjs` และ `scripts/versions.mjs` เป็นสำเนาจาก `nocode-kt-upgrade-plan` (ใช้อ่าน version) มี test เช็คว่าเหมือนกัน มี test 14 ตัวที่ `tests/kiritor/kt-starto.test.mjs` (coverage lines 100%, branches 97%)
+`scripts/kt-upgrade.mjs`, `scripts/kt-rules.mjs` และ `scripts/versions.mjs` เป็นสำเนาจาก `nocode-kt-upgrade-plan` (ใช้อ่าน version) มี test เช็คว่าเหมือนกัน มี test 16 ตัวที่ `tests/kiritor/kt-starto.test.mjs` (coverage lines 100%, branches 97%)
 
 **ย้ายจาก `codebase-summary-kt-springboot`:** CODEBASE.md เดิมใช้ต่อได้ skill จะอัปเดตต่อจากของเดิม พอใช้ตัวนี้แล้ว ให้ถอน `codebase-summary-kt-springboot` และ `codebase-summary-kotlin-springboot` ออก ไม่อย่างนั้น AI อาจเรียก skill สรุปสองตัว
 

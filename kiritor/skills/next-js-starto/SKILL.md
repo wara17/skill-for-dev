@@ -25,7 +25,7 @@ Two jobs, two kinds of file: `docs/codebase/CODEBASE.md` and `STRUCTURE.md` say 
 - Mode: detect it, do not ask.
   - **new**: no package.json, or a fresh scaffold with no feature code.
   - **existing**: real code, no `<!-- BEGIN:kiritor -->` block in AGENTS.md.
-  - **refresh**: AGENTS.md already has the kiritor block. Re-run the scan, show only what changed, keep user edits.
+  - **refresh**: AGENTS.md already has the kiritor block. Re-run the scan, show only what changed, keep user edits. After an upgrade, compare the Next version recorded in `stack-decisions.md` with the scan, and propose the rule changes for every gate that opened in between (for example `await params` from 15, `proxy.ts` from 16). Ask before changing them.
 
 ## 1. Scan (read-only)
 
@@ -36,6 +36,15 @@ node <skill>/scripts/detect-stack.mjs <project-root>
 ```
 
 Then read what the script cannot judge: package.json, tsconfig, next.config.*, the folder tree (2 levels), 2–3 representative feature files, existing AGENTS.md / CLAUDE.md / .github/copilot-instructions.md / docs/codebase/* / docs/conventions/*.
+
+### Version first
+
+The same skill serves old and new apps, so every rule is chosen for **this app's versions**. The scan's `## Versions` block reads the installed Next and React versions from the lockfile (the range in package.json is the fallback), names the era, and marks each gate ✅ / ⛔ / ❔. Use `references/version-gates.md`:
+- **Version known:** write the rules of that era. Examples: no `await params` on 13–14; explicit `cache: 'no-store'` on 13–14 because fetch is cached by default; `useFormState` on React 18; `middleware.ts` below 16. Version-gated lines in the written docs name their version ("Next 15+").
+- **Version unknown** (❔): ask before building the table. In `codebase` mode, write "Next.js: unknown" and add a Watch out line.
+- **Newer than the table:** read the newer upgrade guide; add what changed as TODO rows.
+- **Starter code** follows the scan's `starter code` line: offer it as written on 16, adapt it on 15, and below 15 write rules only.
+- Node: compare the minimum the scan shows with the repo's `engines` / `.nvmrc`. A mismatch is ⚠️.
 
 Version truth: if `node_modules/next/dist/docs/` exists, it holds the docs for the *installed* Next version. Read the relevant page there (fetching-data, mutating-data, caching, data-security, proxy) before stating any Next API rule. Your training data may be older than the project. Never invent versions, commands or libraries; mark unknowns `TODO`.
 
