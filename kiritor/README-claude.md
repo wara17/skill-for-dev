@@ -29,6 +29,7 @@ claude plugin install kiritor@skill-for-dev
 /kiritor:nocode-bug-trace <stack trace>
 /kiritor:nocode-kt-upgrade-plan boot=3.5 online
 /kiritor:nocode-next-upgrade-plan online
+/kiritor:nocode-ac-plan <AC>
 ```
 
 พิมพ์ขอเป็นภาษาธรรมดาก็ได้ เช่น "วางกฎโปรเจกต์ Next ให้หน่อย" Claude จะเลือก skill ให้จาก `description` ของแต่ละตัว
@@ -111,6 +112,10 @@ mkdir -p .claude/skills && unzip kiritor/nocode-kt-upgrade-plan.skill -d .claude
 
 ```bash
 mkdir -p .claude/skills && unzip kiritor/nocode-next-upgrade-plan.skill -d .claude/skills/
+```
+
+```bash
+mkdir -p .claude/skills && unzip kiritor/nocode-ac-plan.skill -d .claude/skills/
 ```
 
 ```bash

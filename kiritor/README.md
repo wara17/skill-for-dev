@@ -12,6 +12,7 @@
 | `nocode-bug-trace` | หาสาเหตุ bug จาก stack trace, log หรือข้อความ error ที่วางมา (Kotlin + Spring Boot, Next.js และ Go แบบเบา) โดยไม่แตะโค้ด ไม่รันแอป: root cause, บรรทัดและ function ที่พัง, blame, commit ที่น่าสงสัยเรียงตามคะแนนพร้อมเหตุผล, pattern ของ error ที่รู้จัก, endpoint/หน้าอื่นบนเส้นเดียวกันที่ต้องเทส, วิธีแก้ และ test ที่ควรเพิ่ม (ดู [`nocode-bug-trace`](#kiritornocode-bug-trace)) |
 | `nocode-kt-upgrade-plan` | วางแผนอัปเกรด Spring Boot / Kotlin / Java / lib ในโปรเจกต์ Kotlin + Spring Boot โดยไม่แตะโค้ด: version ที่ใช้อยู่, เป้าหมายและขั้นตอน (2.7 ก่อน 3.x, 3.5 ก่อน 4.x), lib ที่ขวางหรือต้องขึ้นตาม, โค้ด config และ build ที่พัง พร้อม `path:line`, OpenRewrite recipe, ความเสี่ยง, test และขนาดงาน (ดู [`nocode-kt-upgrade-plan`](#kiritornocode-kt-upgrade-plan-และ-kiritornocode-next-upgrade-plan)) |
 | `nocode-next-upgrade-plan` | วางแผนอัปเกรด Next.js / React / Node / lib โดยไม่แตะโค้ด: version ที่ติดตั้งจริง, ขั้นตอนทีละ major, lib ที่ขวาง (เช็ค peerDependencies กับ npm ได้), โค้ดที่พังหรือพฤติกรรมเปลี่ยน (async params, cache, middleware → proxy, Turbopack, React 19) พร้อม `path:line`, codemod, ความเสี่ยง, test และขนาดงาน (ดู [`nocode-next-upgrade-plan`](#kiritornocode-kt-upgrade-plan-และ-kiritornocode-next-upgrade-plan)) |
+| `nocode-ac-plan` | วิเคราะห์ AC (Acceptance Criteria) ทั้ง Kotlin + Spring Boot และ Next.js โดยไม่แตะโค้ด: แต่ละ AC ต้องทำอะไรบ้าง, ข้อที่กำกวมหรือขาด, test case (ปกติ, ผิด, ขอบเขต, สิทธิ์) และระดับ test, ตัวอย่างข้อมูลปลอมจาก DTO / zod จริง และผลที่ควรได้ ถ้าเขียนโค้ดไปแล้วจะบอกด้วยว่ามีพฤติกรรมไหนที่ยังไม่มี AC และเสนอ AC ใหม่ (ดู [`nocode-ac-plan`](#kiritornocode-ac-plan)) |
 | `skill-explainer` | อ่าน skill อื่น (ตัวเดียว, หลายตัวเพื่อเทียบกัน หรือหลายตัวที่ทำงานต่อกัน) แล้วเขียนคู่มือ: วิธีเรียก, สิ่งที่จะถาม, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ และ template พรอมต์เสริม (ดู [`skill-explainer`](#kiritorskill-explainer)) |
 
 จะเพิ่ม skill ใหม่ ดู [เพิ่ม skill ใหม่ใน kiritor](#เพิ่ม-skill-ใหม่ใน-kiritor)
@@ -429,6 +430,46 @@ node kiritor/skills/nocode-next-upgrade-plan/scripts/next-upgrade.mjs <app-root>
 ```
 
 ข้อมูล version และ breaking change อยู่ใน `scripts/kt-rules.mjs` และ `scripts/next-rules.mjs` โดย skill จะสั่งให้อ่าน migration guide ทางการ (ลิสต์ไว้ใน `references/`) เพื่อยืนยันทุกครั้ง ถ้าเป้าหมายใหม่กว่าตาราง รายงานจะเตือน `scripts/versions.mjs` เป็นสำเนาเดียวกันทั้งสองตัว มี test เช็คว่าเหมือนกัน มี test 14 ตัวที่ `tests/kiritor/kt-upgrade.test.mjs` และ 10 ตัวที่ `tests/kiritor/next-upgrade.test.mjs` (coverage lines 100%, branches 95% ขึ้นไป)
+
+## `/kiritor:nocode-ac-plan`
+
+วิเคราะห์ AC ก่อนหรือหลังเขียนโค้ด: AC แต่ละข้อต้องทำอะไรบ้าง เทสอย่างไร ใช้ข้อมูลอะไร และควรได้ผลอะไร ใช้ได้ทั้ง Kotlin + Spring Boot และ Next.js (เลือกเองจากไฟล์ใน repo) และถ้ามีโค้ดที่แก้แล้ว จะเช็คกลับว่าโค้ดทำอะไรที่ AC ยังไม่ได้เขียนไว้ **ไม่แก้โค้ด ไม่รัน test หรือแอป** เขียนไฟล์ได้อย่างเดียวคือรายงานเมื่อสั่ง `save`
+
+### วิธีใช้
+
+```
+/kiritor:nocode-ac-plan <วาง AC ที่นี่>
+```
+
+วาง AC ตรงๆ ในแชท (เป็นข้อ AC1, 1., - หรือ Given/When/Then ก็ได้) หรือบอก path ของไฟล์ AC ถ้ามีโค้ดที่แก้อยู่ จะเทียบให้ด้วย ถ้ามีทั้งที่ commit แล้วและยังไม่ commit จะถามว่าเอาแบบไหน
+
+```
+/kiritor:nocode-ac-plan docs/story-123.md plan
+```
+
+`plan` ดูแค่ AC ไม่เทียบกับโค้ดที่แก้
+
+```
+/kiritor:nocode-ac-plan docs/story-123.md branch base=develop qa csv save
+```
+
+เทียบกับ branch, รายงานขึ้นต้นด้วยตาราง test case สำหรับ QA และบันทึกเป็น `.task/{slug}-ac-plan.md` กับ `.task/{slug}-test-cases.csv`
+
+โหมดเทียบโค้ด: `wip` (base → working tree), `branch` (base → HEAD), `wip-only` (เฉพาะที่ยังไม่ commit), `commit=<sha>` หรือ `commit=<a>..<b>`
+
+รายงานมี:
+- **AC แต่ละข้อ** เขียนใหม่เป็น Given/When/Then, คำที่กำกวม (เช่น "เร็ว", "ง่าย"), ตัวเลขที่ต้องเทสขอบ และ case ที่ AC ไม่ได้พูดถึง (สิทธิ์, ข้อมูลซ้ำ, ไม่พบ, ฯลฯ) ซึ่งกลายเป็นคำถาม
+- **งานที่ต้องทำ** แยกตาม layer (API / service / DB / UI / config) พร้อมไฟล์ที่น่าจะเกี่ยว จับจากชื่อ endpoint, route, page, server action, DTO, zod schema และ entity
+- **test case** แบบปกติ, ผิด, ขอบเขต และสิทธิ์ พร้อมระดับ test (unit / integration / e2e / manual)
+- **ตัวอย่างข้อมูล** สร้างจาก validation จริงใน DTO (`@NotBlank`, `@Size`, `@Min`, `@Email` ...) และ zod (`.min`, `.max`, `.email`, `.enum` ...) เป็นข้อมูลปลอมทั้งหมด (`example.com`, ชื่อสมมติ)
+- **ผลที่ควรได้** เช่น HTTP status, ข้อความ error, ข้อมูลใน DB, หน้าที่ redirect ไป
+- **เทียบกับโค้ดที่แก้ (ถ้ามี):** พฤติกรรมที่โค้ดเพิ่มมา (endpoint, route, field, validation, error, status, auth, event, config/env, job, migration) ว่าตรงกับ AC ข้อไหน ✅ หรือ ❓ ยังไม่มี AC พร้อมร่าง AC ใหม่ให้ และ AC ที่ไม่เจอโค้ดที่แก้ตรงกัน
+
+```bash
+node kiritor/skills/nocode-ac-plan/scripts/ac-scan.mjs <repo> --ac <file|-> [--mode plan|wip|branch|wip-only] [--base <ref>] [--commit <sha>] [--json]
+```
+
+การจับคู่ AC กับโค้ดใช้ชื่อ (ไม่ได้อ่านความหมาย) skill จะให้ AI อ่านไฟล์ที่เจอเพื่อยืนยันอีกครั้ง `scripts/git-range.mjs` เป็นสำเนาเดียวกับใน `nocode-kt-change-review` มี test เช็คว่าเหมือนกัน มี test 12 ตัวที่ `tests/kiritor/ac-plan.test.mjs` ใช้ git repo จริงทั้งฝั่ง Kotlin และ Next (coverage lines 99%, branches 98%)
 
 ## เพิ่ม skill ใหม่ใน kiritor
 
