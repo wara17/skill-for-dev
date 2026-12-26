@@ -42,6 +42,11 @@ export const RULES = {
   "empty-catch": ["Error handling", "medium", "empty catch hides the error"],
   "no-error-boundary": ["Error handling", "medium", "page with no error file at its level or above"],
   "hooks-lint-off": ["React", "medium", "react-hooks lint rule disabled"],
+  "component-in-component": ["React", "medium", "component defined inside another component (remounts on every render)"],
+  "derived-state-effect": ["React", "medium", "effect that only sets state (value could be computed while rendering)"],
+  "many-states": ["Component design", "low", "six or more useState in one component or hook"],
+  "many-props": ["Component design", "low", "component with more than eight props"],
+  "nested-ternary": ["Maintainability", "low", "ternary inside a ternary"],
   "index-key": ["React", "low", "array index used as key"],
   "raw-img": ["Performance", "low", "<img> instead of next/image"],
   "heavy-client-import": ["Performance", "medium", "large library imported in a client component"],
@@ -127,9 +132,9 @@ export function nextVersion(root, name = "next") {
   return v ? { version: v[0], source: `declared ${decl}` } : { version: null, source: decl ? `declared ${decl}` : "not found" };
 }
 
-// Lines written by the change, per file (path relative to the git root).
+// Lines written by the change, per file (path relative to the app root).
 function addedLines(root, range) {
-  const args = ["diff", "-U0", "--no-color", "--no-ext-diff", "-M", "--src-prefix=a/", "--dst-prefix=b/", range.from];
+  const args = ["diff", "--relative", "-U0", "--no-color", "--no-ext-diff", "-M", "--src-prefix=a/", "--dst-prefix=b/", range.from];
   if (range.to !== WORKTREE) args.push(range.to);
   const map = new Map();
   let cur = null;
@@ -156,20 +161,18 @@ export function resolveScope(root, graph, { paths, mode, base, commit } = {}) {
   if (!mode && !commit) return { kind: "all", label: "whole app", files: null, added: null, texts: new Map() };
   const range = resolveRange(root, { mode: mode || "auto", base, commit });
   if (!range.from) return range;
-  // git prints paths from the repo root (untracked files: from the current folder); the graph uses the app root
-  const prefix = (git(root, ["rev-parse", "--show-prefix"]) || "").trim();
   const lines = addedLines(root, range);
   const files = new Set();
   const added = new Map();
   const texts = new Map();
   for (const f of changedFiles(root, range.from, range.to)) {
-    if (f.status === "D" || (!f.untracked && !f.path.startsWith(prefix))) continue;
-    const rel = f.untracked ? f.path : f.path.slice(prefix.length);
-    const text = readAt(root, range.to, range.to === WORKTREE ? rel : f.path);
+    if (f.status === "D") continue;
+    const rel = f.path;
+    const text = readAt(root, range.to, rel);
     if (text === null || !/\.[cm]?[jt]sx?$/.test(rel) || rel.endsWith(".d.ts")) continue;
     files.add(rel);
     texts.set(rel, text);
-    added.set(rel, f.untracked ? "all" : lines.get(f.path) || new Set());
+    added.set(rel, f.untracked ? "all" : lines.get(rel) || new Set());
   }
   return { kind: "change", label: range.label, files, added, texts };
 }
@@ -252,6 +255,19 @@ function scanModule(m, { add, graph, nextMajor }) {
     if (jsx && !thirdParty && !/\buse(?:[A-Z]\w*)?\s*[(<]|\bon[A-Z]\w*\s*=|\b(?:window|document|navigator|localStorage|createContext)\b|\bextends\b/.test(b)) add("needless-use-client", m, 1);
     for (const i of m.imports) if (i.kind === "import" && HEAVY.test(i.spec)) add("heavy-client-import", m, lineAt(code, Math.max(0, code.search(new RegExp(`from\\s*["']${i.spec.replace(/\./g, "\\.")}["']`)))), i.spec);
   }
+
+  // component and hook design
+  for (const d of m.decls.filter((x) => !x.alias && x.kind !== "type")) {
+    const s = slice(d);
+    const states = (s.blank.match(/\buseState\s*[(<]/g) || []).length;
+    if (states >= 6) add("many-states", m, d.line, `${d.name} (${states})`);
+    if (!jsx || !/^[A-Z]/.test(d.name)) continue;
+    const props = /\(\s*\{([^}]*)\}/.exec(d.sig)?.[1].split(",").filter((x) => x.trim()).length ?? 0;
+    if (props > 8) add("many-props", m, d.line, `${d.name} (${props})`);
+    for (const x of s.blank.matchAll(/\n[ \t]+(?:const\s+([A-Z][a-z]\w*)\s*=\s*(?:\([^)]*\)|\w+)\s*=>|function\s+([A-Z][a-z]\w*)\s*\()/g)) add("component-in-component", m, d.line + lineAt(s.blank, x.index), `${x[1] || x[2]} in ${d.name}`);
+  }
+  each(/\buse(?:Layout)?Effect\s*\(\s*\(\)\s*=>\s*\{\s*(?:if\s*\([^{};]*\)\s*)?(?:set(?!Timeout|Interval)[A-Z]\w*\([^;{}]*\);?\s*)+\}\s*,\s*\[\s*[^\]\s]/g, b, "derived-state-effect");
+  each(/\s\?\s[^;{}?]*\s:\s[^;{}?:]*\s\?\s[^;{}?]*\s:\s/g, b.replace(/^.*\bextends\b.*$/gm, (l) => " ".repeat(l.length)), "nested-ternary");
 
   // data and cache
   for (const x of b.matchAll(/\buse(?:Layout)?Effect\s*\(/g)) {

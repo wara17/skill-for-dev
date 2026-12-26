@@ -75,6 +75,16 @@ export default async function Page({ params }: Props) {
   "lib/data.ts": "// @ts-ignore\nexport const a = async () => 1;\nexport const b = async (x?: any) => x;\n",
   "components/Plain.tsx": "'use client';\nexport async function Plain() { return <b>hi</b>; }\n",
   "components/Msg.tsx": "'use client';\nexport function Msg() { window.parent.postMessage({ a: 1 }, '*'); return <i>{process.env.NEXT_PUBLIC_API_TOKEN}</i>; }\n",
+  "components/Design.tsx": `export function Design({ a, b, c, d, e, f, g, h, i }) {
+  const [s1, setS1] = useState(0);
+${"  const [x, setX] = useState<string>('');\n".repeat(5)}
+  const Inner = () => <b />;
+  useEffect(() => {
+    setS1(a + b);
+  }, [a, b]);
+  return a ? <i /> : b ? <Inner /> : null;
+}
+`,
   "components/Long.tsx": `export function Long() {\n${"  a();\n".repeat(410)}  return <b />;\n}\n`,
 };
 
@@ -88,6 +98,8 @@ test("bad app: every kind of lead is found", () => {
   assert.deepEqual(r.findings.filter((f) => f.id === "action-no-auth").map((f) => f.note), ["remove"]);
   assert.deepEqual(r.findings.filter((f) => f.id === "action-no-validation").map((f) => f.note), ["remove"]);
   assert.deepEqual(r.findings.filter((f) => f.id === "client-server-only").map((f) => f.note), ["app/users/page.tsx → lib/db.ts → server-only"]);
+  assert.ok(ids(r, "components/Design.tsx").includes("component-in-component:9"));
+  assert.ok(ids(r, "components/Design.tsx").includes("derived-state-effect:10"));
   assert.equal(r.stats.tsStrict, "on");
 });
 
@@ -113,6 +125,16 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 }
 `,
   "components/Row.tsx": "'use client';\nimport type { T } from '../lib/db';\nimport { save } from '../features/actions';\nexport function Row() { return <button onClick={() => save()}>ok</button>; }\n",
+  "components/Fine.tsx": `import { useEffect, useState } from 'react';
+type Pick<T> = T extends string ? 'a' : T extends number ? 'b' : 'c';
+export function Fine({ a, b = a?.x ?? 1 }: { a?: string; b?: number }) {
+  const [now, setNow] = useState(0);
+  const Total = 5;
+  useEffect(() => { setTimeout(go, 1); }, [a]);
+  useEffect(() => { setNow(1); }, []);
+  return a ? <i /> : <b>{now}{Total}</b>;
+}
+`,
   "components/Wrap.tsx": "'use client';\nexport { Table } from 'some-ui';\nimport { X } from 'some-ui';\nexport const Wrap = () => <X />;\n",
   "features/actions.ts": "'use server';\nimport 'server-only';\nexport async function save(input: unknown) {\n  await requireSession();\n  const d = S.parse(input);\n  revalidatePath('/');\n}\n",
   "features/actions.test.ts": "import { save } from './actions';\ntest('x', () => { localStorage.setItem('token', 'x'); });\n",

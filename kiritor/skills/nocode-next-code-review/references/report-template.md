@@ -4,6 +4,7 @@ Write in the user's language. Drop a section only when marked optional; otherwis
 
 ````markdown
 # Code Review (Next.js): {scope}
+> รีวิว security และหลักการเขียนโค้ด ไม่ตัดสิน business logic · จุดเข้าที่ตรวจ security: {n} server action, {n} route handler, {n} หน้า
 > ขอบเขต: {scope label} · Next {version} ({source}) · {date} · อ่านจริง {n} ไฟล์ / สแกน {n} ไฟล์ · conventions: {files | ไม่มี}
 
 ## สรุป
@@ -13,15 +14,17 @@ Write in the user's language. Drop a section only when marked optional; otherwis
 
 | ด้าน | ผล | เหตุผลสั้น ๆ |
 |---|---|---|
-| ความถูกต้อง | ดี / พอใช้ / ต้องปรับปรุง / ไม่เกี่ยว / ยังไม่ได้ตรวจ | |
-| Security | | |
+| Security | ดี / พอใช้ / ต้องปรับปรุง / ไม่เกี่ยว / ยังไม่ได้ตรวจ | |
+| การออกแบบ component | | |
+| Hook และ state | | |
 | Server / client boundary | | |
 | Data, cache, rendering | | |
-| Error และ UI state | | |
+| Clean code (ชื่อ, ขนาด, ความซ้ำ) | | |
+| โครงสร้างและ dependency | | |
+| Error handling | | |
 | Performance | | |
 | Accessibility | | |
 | Type safety | | |
-| โครงสร้างและความอ่านง่าย | | |
 | Test | | |
 
 ## ข้อดีที่ควรเก็บไว้
@@ -30,7 +33,7 @@ Write in the user's language. Drop a section only when marked optional; otherwis
 ## สิ่งที่ควรแก้
 
 ### 🔴 1. {problem in plain words} — `path:line` {(+n ที่)}
-{ด้าน} · ขนาดงาน {S|M|L}
+{ด้าน} · หลักการ: {principle} · ขนาดงาน {S|M|L}
 
 | | ข้อดี | ข้อเสีย |
 |---|---|---|
@@ -43,6 +46,8 @@ Write in the user's language. Drop a section only when marked optional; otherwis
 ```tsx
 // หลัง
 ```
+{security only} **โจมตีอย่างไร:** {who sends what → what they get}
+
 **ตรวจว่าแก้ถูก:** {test or manual check}
 
 {optional, when there is a real choice}
@@ -61,6 +66,9 @@ Write in the user's language. Drop a section only when marked optional; otherwis
 ## ลำดับการแก้
 | ลำดับ | แก้อะไร | ข้อ | ขนาด | ทำไมก่อน |
 |---|---|---|---|---|
+
+## นอกขอบเขต (optional)
+- {one line each: something serious about business logic, not analysed}
 
 ## ข้อจำกัด
 - {parts only scanned, version unknown, checks not run, things outside the repo}

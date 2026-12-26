@@ -73,7 +73,7 @@ trigger phrase ในสองไฟล์คล้ายกันมาก (ต
 | `/kiritor:next-js-starto` | รันครั้งแรกในโปรเจกต์ Next.js เพื่อวางกฎกลาง (AGENTS.md + docs/conventions) และสร้าง CODEBASE.md ให้ AI และ skill อื่นเขียนโค้ดไปทางเดียวกัน |
 | `/kiritor:kt-springboot-starto` | ตัวเดียวกันสำหรับ Kotlin + Spring Boot: กฎตาม version ของ Boot (เช่น RestTemplate หรือ RestClient) + CODEBASE.md (แทน `codebase-summary-kt-springboot`) |
 | `/kiritor:nocode-ac-plan` | วิเคราะห์ AC (Kotlin + Spring Boot และ Next.js): ต้องทำอะไร, เทสอย่างไร, ตัวอย่างข้อมูล, ผลที่ควรได้ และถ้าเขียนโค้ดแล้วจะบอกว่ามีอะไรที่ยังไม่มี AC |
-| `/kiritor:nocode-next-code-review` | รีวิวคุณภาพโค้ด Next.js (โค้ดที่เป็นอยู่ หรืองานที่เพิ่งทำ): ดีไหม, ตรงไหนควรแก้, แก้อย่างไร, ข้อดีข้อเสียของแต่ละทาง และลำดับการแก้ |
+| `/kiritor:nocode-next-code-review` | รีวิว security และหลักการเขียนโค้ด Next.js ไม่ใช่ business logic (โค้ดที่เป็นอยู่ หรืองานที่เพิ่งทำ): ดีไหม, ตรงไหนควรแก้, แก้อย่างไร, ข้อดีข้อเสียของแต่ละทาง และลำดับการแก้ |
 | `/kiritor:skill-explainer` | อ่าน skill อื่น (ตัวเดียว, หลายตัว หรือหลายตัวที่ทำงานต่อกัน) แล้วเขียนคู่มือ: วิธีเรียก, สิ่งที่จะถาม, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ และ template พรอมต์เสริม |
 
 วิธีติดตั้ง: Claude Code ดู [`kiritor/README-claude.md`](kiritor/README-claude.md) · Copilot ดู [`kiritor/README-copilot.md`](kiritor/README-copilot.md) · ภาพรวมดู [`kiritor/README.md`](kiritor/README.md)

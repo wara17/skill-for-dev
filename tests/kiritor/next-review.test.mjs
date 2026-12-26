@@ -220,6 +220,25 @@ test("setup", () => {
   commit(dir, BRANCH);
 });
 
+test("app in a monorepo subfolder: paths are relative to the app, changes outside are left out", () => {
+  const dir = repo({ "package.json": "{}", "apps/web/package.json": BASE["package.json"], "apps/web/app/page.tsx": "export default function P() {\n  return 1;\n}\n", "apps/other/a.ts": "export const a = 1;\n" });
+  const app = path.join(dir, "apps/web");
+  const change = { "apps/web/app/page.tsx": "export default function P() {\n  return 2;\n}\n", "apps/other/a.ts": "export const a = 2;\n" };
+  const check = (range) => {
+    const r = m.analyze(app, range);
+    assert.deepEqual(r.files.map((f) => `${f.kind} ${f.path}`), ["page app/page.tsx"]);
+    assert.deepEqual(r.removed, []);
+    assert.equal(r.oldTouched[0].old.name, "P");
+    assert.ok(JSON.stringify(r.routesToTest).includes("app/page.tsx"));
+  };
+  write(dir, change);
+  check(m.resolveRange(app, { mode: "wip-only" }));
+  const sha = commit(dir, change);
+  check(m.resolveRange(app, { commit: sha }));
+  write(dir, { "apps/other/a.ts": "export const a = 3;\n" });
+  assert.ok(m.resolveRange(app, { mode: "wip-only" }).nothing, "only another app is dirty");
+});
+
 test("shared git-range.mjs is identical in both review skills", () => {
   const a = fs.readFileSync(path.join(SKILLS, "nocode-kt-change-review/scripts/git-range.mjs"), "utf8");
   const b = fs.readFileSync(path.join(SKILLS, "nocode-next-change-review/scripts/git-range.mjs"), "utf8");
