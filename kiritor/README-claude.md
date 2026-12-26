@@ -26,6 +26,7 @@ claude plugin install kiritor@skill-for-dev
 /kiritor:nocode-kt-ia OrderService#cancel
 /kiritor:nocode-kt-change-review
 /kiritor:nocode-next-change-review
+/kiritor:nocode-next-code-review all
 /kiritor:nocode-bug-trace <stack trace>
 /kiritor:nocode-kt-upgrade-plan boot=3.5 online
 /kiritor:nocode-next-upgrade-plan online
@@ -100,6 +101,10 @@ mkdir -p .claude/skills && unzip kiritor/nocode-kt-change-review.skill -d .claud
 
 ```bash
 mkdir -p .claude/skills && unzip kiritor/nocode-next-change-review.skill -d .claude/skills/
+```
+
+```bash
+mkdir -p .claude/skills && unzip kiritor/nocode-next-code-review.skill -d .claude/skills/
 ```
 
 ```bash

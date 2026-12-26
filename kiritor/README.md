@@ -9,6 +9,7 @@
 | `nocode-kt-ia` | วิเคราะห์ผลกระทบ (Impact Analysis) ของการแก้ในโปรเจกต์ Kotlin + Spring Boot โดยไม่แตะโค้ด: ไฟล์ที่โดน, contract API/DB/topic/config, breaking change, ความเสี่ยงพร้อมเหตุผล, ขนาดงาน, test ที่ต้องเพิ่ม และคำถามที่ต้องถามก่อนเริ่ม (ดู [`nocode-kt-ia`](#kiritornocode-kt-ia)) |
 | `nocode-kt-change-review` | ตรวจโค้ดที่แก้ไปแล้วใน Kotlin + Spring Boot เทียบกับของเดิม โดยไม่แตะโค้ด: เพิ่มอะไร, แตะ function เดิมตรงไหน, งานเดิมพังไหม, API ไหนต้องเทส, contract ที่เปลี่ยน, ดีขึ้นหรือแย่ลง, ทำครบไหม, ควรแก้อย่างไร และพร้อม merge ไหม (ดู [`nocode-kt-change-review`](#kiritornocode-kt-change-review)) |
 | `nocode-next-change-review` | ตรวจโค้ดที่แก้ไปแล้วใน Next.js เทียบกับของเดิม โดยไม่แตะโค้ด: export เดิมที่ถูกแก้, ที่ import ซึ่งยังไม่ได้แก้ตาม, หน้าและ route ที่ต้องเทส (layout ขยายไปทุกหน้าลูก), server/client boundary, rendering และ cache, env, dependency, test และ coverage gate (ดู [`nocode-next-change-review`](#kiritornocode-next-change-review)) |
+| `nocode-next-code-review` | รีวิวคุณภาพโค้ด Next.js โดยไม่แตะโค้ด ทั้งโค้ดที่เป็นอยู่ (ทั้งแอป, โฟลเดอร์, ไฟล์) และงานที่เพิ่งทำ: ดีไหม, ตรงไหนควรแก้, แก้อย่างไร (โค้ดก่อน/หลัง), ข้อดีข้อเสียทั้งของที่เป็นอยู่และของวิธีแก้, ขนาดงาน และลำดับการแก้ (ดู [`nocode-next-code-review`](#kiritornocode-next-code-review)) |
 | `nocode-bug-trace` | หาสาเหตุ bug จาก stack trace, log หรือข้อความ error ที่วางมา (Kotlin + Spring Boot, Next.js และ Go แบบเบา) โดยไม่แตะโค้ด ไม่รันแอป: root cause, บรรทัดและ function ที่พัง, blame, commit ที่น่าสงสัยเรียงตามคะแนนพร้อมเหตุผล, pattern ของ error ที่รู้จัก, endpoint/หน้าอื่นบนเส้นเดียวกันที่ต้องเทส, วิธีแก้ และ test ที่ควรเพิ่ม (ดู [`nocode-bug-trace`](#kiritornocode-bug-trace)) |
 | `nocode-kt-upgrade-plan` | วางแผนอัปเกรด Spring Boot / Kotlin / Java / lib ในโปรเจกต์ Kotlin + Spring Boot โดยไม่แตะโค้ด: version ที่ใช้อยู่, เป้าหมายและขั้นตอน (2.7 ก่อน 3.x, 3.5 ก่อน 4.x), lib ที่ขวางหรือต้องขึ้นตาม, โค้ด config และ build ที่พัง พร้อม `path:line`, OpenRewrite recipe, ความเสี่ยง, test และขนาดงาน (ดู [`nocode-kt-upgrade-plan`](#kiritornocode-kt-upgrade-plan-และ-kiritornocode-next-upgrade-plan)) |
 | `nocode-next-upgrade-plan` | วางแผนอัปเกรด Next.js / React / Node / lib โดยไม่แตะโค้ด: version ที่ติดตั้งจริง, ขั้นตอนทีละ major, lib ที่ขวาง (เช็ค peerDependencies กับ npm ได้), โค้ดที่พังหรือพฤติกรรมเปลี่ยน (async params, cache, middleware → proxy, Turbopack, React 19) พร้อม `path:line`, codemod, ความเสี่ยง, test และขนาดงาน (ดู [`nocode-next-upgrade-plan`](#kiritornocode-kt-upgrade-plan-และ-kiritornocode-next-upgrade-plan)) |
@@ -318,6 +319,50 @@ node kiritor/skills/nocode-next-change-review/scripts/next-review.mjs <app-root>
 ```
 
 `scripts/git-range.mjs` เป็นสำเนาเดียวกับใน `nocode-kt-change-review` มี test เช็คว่าเหมือนกัน มี test 19 ตัวที่ `tests/kiritor/next-review.test.mjs` ใช้ git repo จริง (coverage lines 100%, branches 95%, functions 100%)
+
+## `/kiritor:nocode-next-code-review`
+
+รีวิวว่าโค้ด Next.js **ดีหรือไม่ดี ตรงไหนควรแก้ แก้อย่างไร และแต่ละทางมีข้อดีข้อเสียอะไร** ใช้ได้ทั้ง App Router และ Pages Router **ไม่แก้โค้ด ไม่รันแอป**
+
+| อยากรู้ว่า | ใช้ |
+|---|---|
+| โค้ดนี้ดีไหม ควรแก้อะไร แก้อย่างไร คุ้มไหม | `nocode-next-code-review` |
+| แก้แล้วของเดิมพังไหม ต้องเทสหน้าไหน พร้อม merge ไหม | `nocode-next-change-review` |
+
+รีวิวทั้งโปรเจกต์:
+
+```
+/kiritor:nocode-next-code-review all
+```
+
+เฉพาะบางส่วน:
+
+```
+/kiritor:nocode-next-code-review src/features/orders
+```
+
+งานที่เพิ่งทำ (แยกปัญหาใหม่ออกจากปัญหาเดิมให้) และบันทึกรายงาน:
+
+```
+/kiritor:nocode-next-code-review wip save
+```
+
+ตัวเลือกอื่น: `wip-only`, `branch`, `commit=`, `pr=`, `focus=security,performance` ถ้าไม่ใส่อะไรเลยจะเลือกจากสถานะ git ให้ ถ้าไม่มีอะไรเปลี่ยนจะรีวิวทั้งแอป
+
+ในรายงานมี:
+
+- **ผลรายด้าน:** ความถูกต้อง, security, server/client boundary, data และ cache, error, performance, accessibility, type, โครงสร้าง, test
+- **ข้อดีที่ควรเก็บไว้** พร้อม `path:line`
+- **สิ่งที่ควรแก้** ทุกข้อ 🔴/🟡 มีข้อดีข้อเสียของที่เป็นอยู่, โค้ดก่อน/หลัง, ข้อดีข้อเสียของวิธีแก้, ขนาดงาน S/M/L และวิธีตรวจว่าแก้ถูก ถ้ามีหลายทางจะเทียบให้แล้วแนะนำทางเดียว
+- **ลำดับการแก้** ส่งต่อให้ `dev-workflow` ทำได้
+
+สคริปต์ `scripts/code-scan.mjs` หาจุดน่าสงสัย 39 แบบ (เช่น server action ที่ไม่เช็คสิทธิ์, token ใน localStorage, client component ที่ลากโค้ดฝั่ง server มาด้วย, `await` ที่ควรทำพร้อมกัน) ตาม version ของ Next ที่ติดตั้งจริง แล้ว AI ต้องอ่านโค้ดยืนยันก่อนรายงานทุกข้อ รันเองได้:
+
+```bash
+node kiritor/skills/nocode-next-code-review/scripts/code-scan.mjs <app-root> [--path src/features/orders | --mode wip]
+```
+
+`scripts/next-review.mjs` และ `scripts/git-range.mjs` เป็นสำเนาจาก `nocode-next-change-review` มี test เช็คว่าเหมือนกัน test ของตัวนี้อยู่ที่ `tests/kiritor/next-code-review.test.mjs`
 
 ## `/kiritor:nocode-bug-trace`
 

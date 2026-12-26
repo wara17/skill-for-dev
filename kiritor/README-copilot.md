@@ -57,7 +57,7 @@ https://github.com/wara17/skill-for-dev.git
 ```
 
 2. กลับไปที่ **Browse** เลือก marketplace `skill-for-dev` แล้วกด **Install** ที่ `kiritor` (เลือก **User** สำหรับตัวเอง หรือ **Workspace** สำหรับโปรเจกต์นี้)
-3. เปิด chat ใหม่ พิมพ์ `/` จะเห็น `/kiritor:next-js-starto`, `/kiritor:kt-springboot-starto`, `/kiritor:nocode-kt-ia`, `/kiritor:nocode-kt-change-review`, `/kiritor:nocode-next-change-review`, `/kiritor:nocode-bug-trace`, `/kiritor:nocode-kt-upgrade-plan`, `/kiritor:nocode-next-upgrade-plan`, `/kiritor:nocode-ac-plan` และ `/kiritor:skill-explainer` หรือพิมพ์ขอเป็นภาษาธรรมดาก็ได้ Copilot จะเลือก skill จาก `description`
+3. เปิด chat ใหม่ พิมพ์ `/` จะเห็น `/kiritor:next-js-starto`, `/kiritor:kt-springboot-starto`, `/kiritor:nocode-kt-ia`, `/kiritor:nocode-kt-change-review`, `/kiritor:nocode-next-change-review`, `/kiritor:nocode-next-code-review`, `/kiritor:nocode-bug-trace`, `/kiritor:nocode-kt-upgrade-plan`, `/kiritor:nocode-next-upgrade-plan`, `/kiritor:nocode-ac-plan` และ `/kiritor:skill-explainer` หรือพิมพ์ขอเป็นภาษาธรรมดาก็ได้ Copilot จะเลือก skill จาก `description`
 
 อัปเดต: **Agent Customizations** → **Plugins** → **Check for and Apply Updates** หรือรันคำสั่ง **Chat: Update Plugins** จาก Command Palette
 
@@ -98,6 +98,10 @@ mkdir -p .github/skills && unzip kiritor/nocode-kt-change-review.skill -d .githu
 
 ```bash
 mkdir -p .github/skills && unzip kiritor/nocode-next-change-review.skill -d .github/skills/
+```
+
+```bash
+mkdir -p .github/skills && unzip kiritor/nocode-next-code-review.skill -d .github/skills/
 ```
 
 ```bash
