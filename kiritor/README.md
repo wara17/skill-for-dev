@@ -13,6 +13,7 @@
 | `nocode-kt-upgrade-plan` | วางแผนอัปเกรด Spring Boot / Kotlin / Java / lib ในโปรเจกต์ Kotlin + Spring Boot โดยไม่แตะโค้ด: version ที่ใช้อยู่, เป้าหมายและขั้นตอน (2.7 ก่อน 3.x, 3.5 ก่อน 4.x), lib ที่ขวางหรือต้องขึ้นตาม, โค้ด config และ build ที่พัง พร้อม `path:line`, OpenRewrite recipe, ความเสี่ยง, test และขนาดงาน (ดู [`nocode-kt-upgrade-plan`](#kiritornocode-kt-upgrade-plan-และ-kiritornocode-next-upgrade-plan)) |
 | `nocode-next-upgrade-plan` | วางแผนอัปเกรด Next.js / React / Node / lib โดยไม่แตะโค้ด: version ที่ติดตั้งจริง, ขั้นตอนทีละ major, lib ที่ขวาง (เช็ค peerDependencies กับ npm ได้), โค้ดที่พังหรือพฤติกรรมเปลี่ยน (async params, cache, middleware → proxy, Turbopack, React 19) พร้อม `path:line`, codemod, ความเสี่ยง, test และขนาดงาน (ดู [`nocode-next-upgrade-plan`](#kiritornocode-kt-upgrade-plan-และ-kiritornocode-next-upgrade-plan)) |
 | `nocode-ac-plan` | วิเคราะห์ AC (Acceptance Criteria) ทั้ง Kotlin + Spring Boot และ Next.js โดยไม่แตะโค้ด: แต่ละ AC ต้องทำอะไรบ้าง, ข้อที่กำกวมหรือขาด, test case (ปกติ, ผิด, ขอบเขต, สิทธิ์) และระดับ test, ตัวอย่างข้อมูลปลอมจาก DTO / zod จริง และผลที่ควรได้ ถ้าเขียนโค้ดไปแล้วจะบอกด้วยว่ามีพฤติกรรมไหนที่ยังไม่มี AC และเสนอ AC ใหม่ (ดู [`nocode-ac-plan`](#kiritornocode-ac-plan)) |
+| `nocode-solution-options` | รับ requirement แล้วเสนอว่าทำได้กี่วิธี (ปกติ 2–4 วิธี) โดยไม่แตะโค้ด: แต่ละวิธีทำงานอย่างไร, แตะไฟล์ไหนใน repo, ข้อดี, ข้อเสีย, ขนาดงาน, ความเสี่ยง, ค่าใช้จ่าย และเหมาะเมื่อไร พร้อมตารางเทียบแบบให้น้ำหนักได้, วิธีที่แนะนำพร้อมเหตุผล และคำถามที่ใช้ตัดสิน (ดู [`nocode-solution-options`](#kiritornocode-solution-options)) |
 | `skill-explainer` | อ่าน skill อื่น (ตัวเดียว, หลายตัวเพื่อเทียบกัน หรือหลายตัวที่ทำงานต่อกัน) แล้วเขียนคู่มือ: วิธีเรียก, สิ่งที่จะถาม, พรอมต์พร้อมใช้, ตัวอย่างผลลัพธ์, ช่องโหว่ และ template พรอมต์เสริม (ดู [`skill-explainer`](#kiritorskill-explainer)) |
 
 จะเพิ่ม skill ใหม่ ดู [เพิ่ม skill ใหม่ใน kiritor](#เพิ่ม-skill-ใหม่ใน-kiritor)
@@ -470,6 +471,36 @@ node kiritor/skills/nocode-ac-plan/scripts/ac-scan.mjs <repo> --ac <file|-> [--m
 ```
 
 การจับคู่ AC กับโค้ดใช้ชื่อ (ไม่ได้อ่านความหมาย) skill จะให้ AI อ่านไฟล์ที่เจอเพื่อยืนยันอีกครั้ง `scripts/git-range.mjs` เป็นสำเนาเดียวกับใน `nocode-kt-change-review` มี test เช็คว่าเหมือนกัน มี test 12 ตัวที่ `tests/kiritor/ac-plan.test.mjs` ใช้ git repo จริงทั้งฝั่ง Kotlin และ Next (coverage lines 99%, branches 98%)
+
+## `/kiritor:nocode-solution-options`
+
+ส่ง requirement ให้ แล้วได้คำตอบว่า **ทำได้กี่วิธี แต่ละวิธีข้อดีข้อเสียอะไร และควรเลือกวิธีไหนเพราะอะไร** ใช้ก่อนเริ่มเขียนโค้ด เพื่อให้ทีมตัดสินใจได้ อ่าน repo ปัจจุบัน (stack, version, pattern และ lib ที่มีอยู่, กฎใน AGENTS.md / ADR) เพื่อให้แต่ละวิธีทำได้จริงในโปรเจกต์นี้ ไม่มี repo ก็ใช้ได้ **ไม่แก้โค้ด ไม่รันอะไร** เขียนไฟล์ได้อย่างเดียวคือรายงานเมื่อสั่ง `save`
+
+### วิธีใช้
+
+```
+/kiritor:nocode-solution-options <วาง requirement ที่นี่>
+```
+
+```
+/kiritor:nocode-solution-options docs/story-123.md options=3 weights=effort:3,risk:2 adr save
+```
+
+- `options=<n>` จำนวนวิธีที่อยากเห็น (ค่าเริ่มต้น: เท่าที่ต่างกันจริง 2–4 วิธี ไม่เติมให้ครบจำนวน)
+- `weights=...` ให้น้ำหนักเกณฑ์ เช่น `effort:3,risk:2,scale:1` (เกณฑ์และน้ำหนักเริ่มต้นอยู่ใน `references/criteria.md`)
+- `no-repo` ไม่อ่านโค้ด ตอบจาก requirement อย่างเดียว
+- `adr` เขียนผลเป็น ADR สถานะ Proposed ด้วย
+- `save` บันทึกเป็น `.task/{slug}-options.md` (และ `.task/{slug}-adr.md` ถ้าสั่ง `adr`)
+
+รายงานมี:
+- **requirement ที่เข้าใจ:** เป้าหมาย, must / should / won't, ข้อจำกัด, สมมติฐาน และ 2–4 เรื่องที่จะใช้ตัดสินจริง
+- **แต่ละวิธี:** ทำงานอย่างไร, ไฟล์ / table / config / dependency ที่แตะ (ใหม่หรือแก้), ข้อดี, ข้อเสีย, ขนาดงาน (S/M/L พร้อมจำนวนวัน), ความเสี่ยง, ค่า run, ค่าเปลี่ยนใจทีหลัง และเหมาะเมื่อไร
+- **ตารางเทียบ** ให้คะแนน 1–5 ต่อเกณฑ์พร้อมผลรวมถ่วงน้ำหนัก
+- **วิธีที่แนะนำ** พร้อมเหตุผล, เงื่อนไขที่จะทำให้เปลี่ยนไปเลือกวิธีอื่น และทางย้ายจากวิธีหนึ่งไปอีกวิธีภายหลัง
+- **คำถามที่ใช้ตัดสิน** แต่ละข้อบอกว่าตอบแบบไหนจะชี้ไปวิธีไหน
+- **วิธีที่พิจารณาแล้วตัดทิ้ง** พร้อมเหตุผลสั้นๆ
+
+`references/option-patterns.md` เป็น checklist แกนที่มักแตกเป็นหลายวิธี (build vs buy, sync vs async, client vs server, column vs table ฯลฯ) และทางเลือกที่พบบ่อยตามประเภทงาน (แจ้งเตือน, report, search, import, สิทธิ์, integration, cache, workflow, หน้า form, งานตั้งเวลา) skill นี้ไม่มี script
 
 ## เพิ่ม skill ใหม่ใน kiritor
 
