@@ -1,6 +1,10 @@
 # Next.js Auth Reference: login, token, refresh, idle modal, session data
 
-ใช้ไฟล์นี้เทียบกับโค้ดจริงเพื่อหาจุดที่เหมือนและต่าง และหาไฟล์หรือโค้ดที่ควรลบ ย้าย หรือเปลี่ยนชื่อ
+ใช้ไฟล์นี้ได้ 2 แบบ
+- **เทียบกับโค้ดจริง** เพื่อหาจุดที่เหมือนและต่าง และหาไฟล์หรือโค้ดที่ควรลบ ย้าย หรือเปลี่ยนชื่อ (ดูหัวข้อ 9 และ 10)
+- **คู่มือสำหรับคนที่มาดูแลต่อ** อยากแก้อะไรให้เปิดหัวข้อ 6 ก่อน จะรู้ว่าต้องแก้ไฟล์ไหน
+
+หลังแก้ระบบ auth ทุกครั้ง ให้อัปเดตไฟล์นี้ใน PR เดียวกัน ถ้าไฟล์นี้ไม่ตรงกับโค้ด คนที่มาดูต่อจะหลงทาง
 ขอบเขต: Next.js App Router, BFF (Route Handler เก็บ token ใน HttpOnly cookie)
 
 > ชื่อไฟล์และโฟลเดอร์ใช้โครง `features/` ตาม `kiritor/skills/next-js-starto/references/structure.md`
@@ -136,7 +140,53 @@ if (sessionConfig.promptBeforeMs >= sessionConfig.idleTimeoutMs) {
 
 ---
 
-## 6. โค้ดอ้างอิง
+## 6. คู่มือดูแล
+
+### 6.1 อยากแก้อะไร ไปที่ไฟล์ไหน
+
+| อยากทำ | แก้ที่ | ต้องระวัง |
+|---|---|---|
+| เปลี่ยนเวลา idle หรือเวลาขึ้น modal | env `NEXT_PUBLIC_IDLE_*` (ไม่ต้องแก้โค้ด) | prompt ต้องน้อยกว่า timeout และต้อง build ใหม่ เพราะ `NEXT_PUBLIC_` ถูกฝังตอน build |
+| เพิ่มหน้าที่ไม่ต้อง login | `features/auth/constants.ts` → `PUBLIC_PATHS` | หน้านั้นต้องไม่อยู่ใต้ `app/(protected)/` |
+| เพิ่มหน้าที่ต้อง login | วางไว้ใต้ `app/(protected)/` | ไม่ต้องแก้ proxy |
+| ดึงข้อมูลผู้ใช้เพิ่มจาก token | `schemas.ts` (`AccessClaimsSchema`, `SessionUser`) → `server/session.ts` | เพิ่มเฉพาะ field ที่ UI ใช้ |
+| BE เปลี่ยนชื่อ field หรือ URL | `schemas.ts` และ `server/backend.ts` | ไฟล์อื่นไม่ต้องแก้ ถ้าต้องแก้หลายที่ แปลว่าโค้ดรั่วออกนอกชั้นนี้ |
+| BE เปลี่ยนอายุ token | ไม่ต้องแก้ | maxAge อ่านจาก `exp` และ `refresh_token_expires_in` อยู่แล้ว |
+| เปลี่ยนชื่อ cookie | `constants.ts` | ผู้ใช้ที่ login ค้างไว้จะหลุดหนึ่งครั้ง |
+| เพิ่ม revoke ตอน logout | `server/backend.ts` และ `app/api/auth/logout/route.ts` | ตกลงกับ BE ก่อนว่าถ้า revoke ไม่สำเร็จจะทำอย่างไร |
+| เปลี่ยนหน้าตา modal | `components/SessionTimeoutModal.tsx` | ห้ามแตะ logic ใน Provider |
+| เรียก API อื่นของ BE | `lib/api/server-client.ts` → `serverFetch()` | ห้ามแนบ token เอง และห้าม refresh ในไฟล์นี้ |
+| กันหน้าตาม role | `server/jwt.ts` เพิ่ม `verifyJwt` แล้วเช็คใน layout หรือ Route Handler | ต้อง verify ลายเซ็นก่อน และ BE ยังต้องเช็คซ้ำ |
+
+### 6.2 อาการ → สาเหตุที่พบบ่อย
+
+| อาการ | ดูที่ |
+|---|---|
+| login สำเร็จแต่เด้งกลับ `/login` | cookie ไม่ถูก set: `secure` บน http หรือ `path` ผิด หรือ `matcher` ของ proxy ครอบ `/api` |
+| redirect วนที่ `/login` | หน้า `/login` ไปอยู่ใต้ `(protected)` หรือไม่อยู่ใน `PUBLIC_PATHS` |
+| เปิดหลาย tab แล้วหลุดเอง | refresh ซ้อนกัน: ตรวจ `leaderElection` และ in-flight guard |
+| หลุดทั้งที่ยังใช้งานอยู่ | silent refresh ไม่ทำงาน: ตรวจว่ามี `session_exp` cookie และ `REFRESH_BEFORE_MS` น้อยกว่าอายุ access token |
+| route login, refresh หรือ logout ตอบ 403 | `APP_ORIGIN` ไม่ตรงกับ origin ที่ browser เห็น (เจอบ่อยหลัง reverse proxy) |
+| ชื่อผู้ใช้ไม่อัปเดตหลัง refresh | ไม่ได้เรียก `router.refresh()` หลัง refresh |
+| ได้ 401 จาก API อื่นแม้เพิ่ง login | API นั้นไม่ได้เรียกผ่าน `serverFetch()` |
+
+debug ด้วย log ฝั่ง server เท่านั้น (method, path, status, เวลา) ห้าม log token, `auth`, cookie หรือ body ทั้งก้อน
+
+### 6.3 ทำไมถึงทำแบบนี้ (อ่านก่อนเปลี่ยนแนวทาง)
+
+| ตัดสินใจ | เหตุผล | ถ้าจะเปลี่ยน ต้องคิดเรื่อง |
+|---|---|---|
+| เก็บ token ใน HttpOnly cookie ที่ Next เป็นคน set | JS ใน browser อ่าน token ไม่ได้ จึงลดผลกระทบจาก XSS | การกัน CSRF |
+| เรียก `/login` และ `/token` ใน route เดียว | `auth` ไม่ต้องผ่าน browser จุดที่ต้องป้องกันจึงน้อยกว่า | ถ้าจะมี OTP คั่นกลาง ต้องแยก route และกันไม่ให้ `auth` รั่ว |
+| refresh ได้ที่ `/api/auth/refresh` ที่เดียว และทีละครั้ง | BE หมุน refresh token ทุกครั้ง ถ้า refresh ซ้อนกันจะหลุด | in-flight guard และ leader tab |
+| refresh cookie ตั้ง `path=/api/auth` | ไม่ส่ง refresh token ไปกับทุก request | ตอนลบ cookie ต้องใช้ path เดิม |
+| `session_exp` ไม่เป็น HttpOnly | ให้ทุก tab อ่านเวลาหมดอายุได้ และค่านี้ไม่ใช่ความลับ | ห้ามใส่ข้อมูลอื่นลงไปใน cookie นี้ |
+| แกะ token โดยไม่ verify | ใช้แค่แสดงผล BE เป็นคนตัดสินสิทธิ์ | ถ้าจะใช้ตัดสินสิทธิ์ฝั่ง Next ต้อง verify ก่อน |
+| proxy เช็คแค่ว่ามี cookie หรือไม่ | เร็วและไม่ต้องเรียก BE | layout และ API ยังต้องเช็คซ้ำเสมอ |
+
+---
+
+## 7. โค้ดอ้างอิง
 
 ### `features/auth/constants.ts`
 ```ts
@@ -571,7 +621,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
 
 ---
 
-## 7. กติกาที่ต้องผ่าน
+## 8. กติกาที่ต้องผ่าน
 
 1. token และ `auth` ห้ามไปถึง JS ของ browser ห้ามอยู่ใน localStorage, ใน cookie ที่ไม่เป็น HttpOnly, ใน URL หรือใน response JSON
 2. โค้ดที่แตะ token ต้องมี `import 'server-only'` ห้ามเก็บ token ในตัวแปรระดับ module
@@ -586,7 +636,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
 
 ---
 
-## 8. Checklist เทียบกับโค้ดปัจจุบัน
+## 9. Checklist เทียบกับโค้ดปัจจุบัน
 
 ทำทีละหัวข้อ แต่ละข้อให้บันทึกว่า **เหมือน / ต่าง / ไม่มี / มีเกิน** แล้วใส่ path จริงไว้ด้วย
 
@@ -594,6 +644,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
 - [ ] login เรียก BE ทั้งสองเส้นใน Route Handler เดียว
 - [ ] browser ไม่เห็น `auth` หรือ token เลย (ตรวจใน Network tab และ response body)
 - [ ] cookie เป็น HttpOnly, secure, sameSite และ path ตรงตามหัวข้อ 4
+- [ ] ตาราง "อยากแก้อะไร ไปที่ไฟล์ไหน" (หัวข้อ 6.1) ใช้กับโค้ดจริงได้: ถ้าเรื่องเดียวต้องแก้หลายไฟล์ ให้จดเป็นจุดที่ต้องปรับ
 - [ ] refresh cookie ตั้ง path ไว้แคบ และตอนลบใช้ path เดิม
 - [ ] refresh มี in-flight guard และ leader tab
 - [ ] ไม่มีที่ไหน refresh ใน Server Component หรือ server-client
@@ -650,7 +701,7 @@ comment ที่ควรเก็บไว้คือ comment ที่อธ
 
 ---
 
-## 9. แบบรายงานผลเทียบ
+## 10. แบบรายงานผลเทียบ
 
 ```md
 # Auth review: <project>
