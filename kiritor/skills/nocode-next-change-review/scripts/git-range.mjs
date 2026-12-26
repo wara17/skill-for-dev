@@ -30,7 +30,7 @@ export function detectBase(root, given) {
 }
 
 export function gitState(root, base) {
-  const dirty = (git(root, ["status", "--porcelain"]) || "").trim().length > 0;
+  const dirty = (git(root, ["status", "--porcelain", "--", "."]) || "").trim().length > 0;
   const mergeBase = base ? (git(root, ["merge-base", base, "HEAD"]) || "").trim() || null : null;
   const ahead = mergeBase ? Number((git(root, ["rev-list", "--count", `${mergeBase}..HEAD`]) || "0").trim()) : 0;
   const branch = (git(root, ["rev-parse", "--abbrev-ref", "HEAD"]) || "").trim();
@@ -76,8 +76,9 @@ export function resolveRange(root, { mode = "auto", base, commit } = {}) {
   return { error: `Unknown mode: ${mode}` };
 }
 
+// Paths are relative to `root`, which may be a subfolder of the repo (monorepo app); changes outside it are left out.
 export function changedFiles(root, from, to) {
-  const args = ["diff", "--name-status", "-M", from];
+  const args = ["diff", "--relative", "--name-status", "-M", from];
   if (to !== WORKTREE) args.push(to);
   const out = git(root, args) || "";
   const files = [];
@@ -104,5 +105,5 @@ export function readAt(root, ref, p) {
       return null;
     }
   }
-  return git(root, ["show", `${ref}:${p}`]);
+  return git(root, ["show", `${ref}:./${p}`]);
 }
